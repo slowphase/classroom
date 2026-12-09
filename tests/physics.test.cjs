@@ -6,7 +6,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../physics-engine.js'), 'utf8');
-const {parseNumber, convert, evaluate, solve, formatNumber} = vm.runInNewContext(source + '\nphysics');
+const {quantities, equations, topics, parseNumber, convert, evaluate, solve, formatNumber} = vm.runInNewContext(source + '\nphysics');
 const input = (value, unit) => ({value:String(value), unit});
 const near = (actual, expected) => assert.ok(Math.abs(actual / expected - 1) < 1e-12, actual + ' ≠ ' + expected);
 const error = (code, field) => caught => caught.code === code && caught.field === field;
@@ -103,4 +103,119 @@ test('expression trees support powers, roots, extra variables and real domains',
   assert.equal(evaluate(['root',25,2],{}), 5);
   assert.throws(() => evaluate(['root',-4,2],{}), error('domain'));
   assert.throws(() => evaluate(['power',-4,.5],{}), error('domain'));
+});
+
+test('all 24 equations and every rearrangement recover coherent values', () => {
+  const fixtures = {
+    newton:{force:20,mass:4,acceleration:5},
+    ohm:{voltage:12,current:2,resistance:6},
+    speed:{speed:15,distance:90,time:6},
+    acceleration:{acceleration:-4,finalVelocity:4,initialVelocity:12,time:2},
+    weight:{weight:20,mass:2,gravity:10},
+    momentum:{momentum:-12,mass:3,velocity:-4},
+    impulseMomentum:{impulse:-6,changeMomentum:-6},
+    impulseForce:{impulse:-2,averageForce:-5,impulseTime:.4},
+    finalVelocity:{finalVelocity:14,initialVelocity:2,acceleration:3,time:4},
+    displacementAcceleration:{displacement:6,initialVelocity:4,acceleration:-1,time:2},
+    velocityDisplacement:{finalVelocity:5,initialVelocity:3,acceleration:2,displacement:4},
+    displacementAverage:{displacement:-5,initialVelocity:-3,finalVelocity:1,time:5},
+    kinetic:{kinetic:9,mass:2,speed:3},
+    potential:{potential:-100,mass:2,gravity:10,height:-5},
+    work:{work:-24,parallelForce:-8,distance:3},
+    power:{power:30,work:120,time:4},
+    efficiency:{efficiency:.75,usefulEnergy:75,inputEnergy:100},
+    electricalPower:{power:6,voltage:12,current:.5},
+    electricalEnergy:{electricalEnergy:3000,power:1500,time:2},
+    waves:{waveSpeed:200,frequency:50,wavelength:4},
+    period:{period:.02,frequency:50},
+    density:{density:2700,mass:.27,volume:.0001},
+    pressure:{pressure:100000,normalForce:200,area:.002},
+    thermal:{heat:-41800,mass:2,specificHeat:4180,temperatureChange:-5}
+  };
+  assert.equal(Object.keys(equations).sort().join(','),Object.keys(fixtures).sort().join(','));
+  assert.equal(new Set(Object.values(equations).map(item=>item.topic)).size,topics.length);
+  let rearrangements = 0;
+  for (const [id, values] of Object.entries(fixtures)) {
+    assert.equal(Object.keys(equations[id].forms).sort().join(','),Object.keys(values).sort().join(','));
+    for (const [unknown, expected] of Object.entries(values)) {
+      const known = Object.fromEntries(Object.entries(values).filter(([key]) => key !== unknown)
+        .map(([key,value]) => [key,input(value,quantities[key].si)]));
+      const {results} = solve(id,unknown,known,quantities[unknown].si);
+      assert.ok(results.some(value=>Math.abs(value/expected-1)<1e-12),id + ' → ' + unknown + ': ' + results);
+      const expectedCount = (id === 'displacementAcceleration' && unknown === 'time') ||
+        (id === 'velocityDisplacement' && ['initialVelocity','finalVelocity'].includes(unknown)) ? 2 : 1;
+      assert.equal(results.length,expectedCount,id + ' → ' + unknown);
+      rearrangements++;
+    }
+  }
+  assert.equal(rearrangements,77);
+});
+
+test('every configured worked example produces finite answers', () => {
+  for (const [id, {example:{unknown,inputs}}] of Object.entries(equations)) {
+    const {si,defaultUnit} = quantities[unknown];
+    const solved = solve(id,unknown,inputs,defaultUnit ?? si);
+    assert.ok(solved.results.length > 0 && solved.results.every(Number.isFinite),id);
+  }
+});
+
+test('scaled time, volume, energy and temperature changes convert correctly', () => {
+  for (const [quantity, from, to, value, expected] of [
+    ['distance','km','m',2,2000], ['mass','t','kg',.5,500],
+    ['speed','km/h','m/s',90,25], ['velocity','m/s','km/h',-20,-72],
+    ['time','h','min',2,120], ['time','µs','s',2,2e-6],
+    ['volume','cm³','m³',100,.0001], ['volume','L','mL',2,2000],
+    ['area','cm²','m²',20,.002], ['density','g/cm³','kg/m³',2.7,2700],
+    ['electricalEnergy','kWh','J',2,7200000], ['power','kW','W',2,2000],
+    ['temperatureChange','°C','K',-10,-10], ['temperatureChange','°F','K',-18,-10],
+    ['specificHeat','J/(g·°C)','J/(kg·K)',4.18,4180], ['efficiency','%','ratio',75,.75],
+    ['frequency','MHz','Hz',2,2000000], ['wavelength','nm','m',500,5e-7],
+    ['pressure','bar','kPa',2,200], ['impulse','kN·s','N·s',.5,500]
+  ]) {
+    near(convert(value,quantity,from,to),expected);
+    near(convert(expected,quantity,to,from),value);
+  }
+  assert.equal(solve('efficiency','efficiency',{usefulEnergy:input(3,'kJ'),inputEnergy:input(4,'kJ')},'%').result,75);
+  assert.equal(solve('efficiency','usefulEnergy',{efficiency:input(75,'%'),inputEnergy:input(4,'kJ')},'kJ').result,3);
+  near(solve('electricalEnergy','electricalEnergy',{power:input(1.5,'kW'),time:input(2,'h')},'kWh').result,3);
+  assert.equal(solve('thermal','heat',{mass:input(2,'kg'),specificHeat:input(4180,'J/(kg·K)'),temperatureChange:input(-9,'°F')},'kJ').result,-41.8);
+});
+
+test('quadratic and squared-velocity solvers distinguish two, one and no roots', () => {
+  const time = (s,u,a) => solve('displacementAcceleration','time',{
+    displacement:input(s,'m'),initialVelocity:input(u,'m/s'),acceleration:input(a,'m/s²')
+  },'s');
+  assert.equal(time(6,4,-1).results.join(','),'2,6');
+  assert.equal(time(8,4,-1).results.join(','),'4');
+  assert.equal(time(8,4,0).result,2);
+  assert.ok(time(8,4,0).linearForm);
+  const filtered = time(3,2,2);
+  assert.equal(filtered.result,1);
+  assert.equal(filtered.excluded[0].value,-3);
+  assert.throws(()=>time(-2,0,2),error('inconsistent'));
+  assert.throws(()=>time(2,0,0),error('inconsistent'));
+  assert.throws(()=>time(0,0,0),error('indeterminate'));
+  assert.throws(()=>time(-3,2,0),error('physical'));
+  const v = (u,a,s) => solve('velocityDisplacement','finalVelocity',{
+    initialVelocity:input(u,'m/s'),acceleration:input(a,'m/s²'),displacement:input(s,'m')
+  },'m/s');
+  assert.equal(v(3,2,4).results.join(','),'-5,5');
+  assert.equal(v(2,-1,2).results.join(','),'0');
+  assert.throws(()=>v(1,-2,1),error('domain'));
+});
+
+test('equation domains distinguish signed quantities, invalid values and zero denominators', () => {
+  assert.throws(()=>solve('speed','distance',{speed:input(-2,'m/s'),time:input(4,'s')},'m'),error('physical','speed'));
+  assert.throws(()=>solve('speed','time',{speed:input(2,'m/s'),distance:input(0,'m')},'s'),error('physical'));
+  assert.throws(()=>solve('acceleration','time',{initialVelocity:input(3,'m/s'),finalVelocity:input(3,'m/s'),acceleration:input(0,'m/s²')},'s'),error('indeterminate'));
+  assert.throws(()=>solve('weight','weight',{mass:input(2,'kg'),gravity:input(-1,'m/s²')},'N'),error('physical','gravity'));
+  assert.throws(()=>solve('period','period',{frequency:input(0,'Hz')},'s'),error('physical','frequency'));
+  assert.throws(()=>solve('density','density',{mass:input(1,'kg'),volume:input(0,'L')},'kg/m³'),error('physical','volume'));
+  assert.throws(()=>solve('pressure','pressure',{normalForce:input(1,'N'),area:input(0,'m²')},'Pa'),error('physical','area'));
+  assert.throws(()=>solve('efficiency','efficiency',{usefulEnergy:input(5,'J'),inputEnergy:input(4,'J')},'%'),error('physical'));
+  assert.throws(()=>solve('efficiency','usefulEnergy',{efficiency:input(101,'%'),inputEnergy:input(4,'J')},'J'),error('physical','efficiency'));
+  assert.equal(solve('efficiency','efficiency',{usefulEnergy:input(4,'J'),inputEnergy:input(4,'J')},'%').result,100);
+  assert.equal(solve('efficiency','efficiency',{usefulEnergy:input(0,'J'),inputEnergy:input(4,'J')},'%').result,0);
+  assert.throws(()=>solve('thermal','mass',{heat:input(0,'J'),specificHeat:input(4180,'J/(kg·K)'),temperatureChange:input(0,'K')},'kg'),error('indeterminate'));
+  assert.equal(evaluate(['subtract',['add',8,4],6],{}),6);
 });
