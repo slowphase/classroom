@@ -119,6 +119,13 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .mass-working{margin:.75rem 0 0;padding:.4rem .15rem}
 .mass-working math{min-width:max-content}
 .source-link{text-decoration:underline;text-underline-offset:.15em}
+.ion-pickers{display:grid;gap:1rem;margin-bottom:1rem}
+.ion-picker{margin:0;padding:0 0 .9rem;border:0;border-bottom:1px solid var(--line);min-width:0;display:grid;gap:.55rem}
+.ion-picker legend{padding:0;margin-bottom:.55rem;font-weight:650}
+.ion-custom{display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,.7fr);gap:.55rem}
+.ion-working{margin:0;padding:.1rem 0 .65rem;overflow:auto}
+.ion-working math{min-width:max-content;font-size:1.1rem}
+.ion-picker input,.ion-picker select{min-width:0}
 @media(max-width:720px){.board{grid-template-columns:1fr}.wrap{width:calc(100% - 1.5rem)}.data th:first-child{width:1.7rem}.element-controls label{flex:1 1 12rem;max-width:none}.element-detail{display:grid}}
 @media print{:root{color-scheme:light;--bg:white;--panel:white;--surface:white;--line:#aaa;--ink:#111;--muted:#454f5b;--accent:#134d70;--teal:#15594a}.top,.footer,.tool-heading a,.board>.pane:first-child,.plot-controls{display:none!important}.board{display:block}.element-scroll{overflow:visible}}
 </style>
@@ -142,6 +149,7 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
         <a class="tool-tile" href="#equation-balancer" data-panel="chem-panel"><span class="tool-icon" aria-hidden="true">⇌</span><span><strong>Equation balancer</strong><small>Balance reactions and check atom counts.</small></span></a>
         <a class="tool-tile" href="#periodic-table" data-panel="elements-panel"><span class="tool-icon" aria-hidden="true">▦</span><span><strong>Periodic table</strong><small>Find elements, masses and common ions.</small></span></a>
         <a class="tool-tile" href="#formula-mass" data-panel="mass-panel"><span class="tool-icon" aria-hidden="true">Σ</span><span><strong>Formula mass</strong><small>Calculate relative formula mass and molar mass.</small></span></a>
+        <a class="tool-tile" href="#ionic-formula-builder" data-panel="ion-panel"><span class="tool-icon" aria-hidden="true">⊕</span><span><strong>Ionic formula builder</strong><small>Find the simplest ratio that balances ionic charges.</small></span></a>
       </div>
     </section>
   </section>
@@ -228,6 +236,30 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
         </dl>
       </div>
       <p id="mass-status" class="status" role="status"></p>
+    </div>
+  </section>
+  <section id="ion-panel" aria-label="Ionic formula builder" class="board" hidden>
+    <div class="pane">
+      <div id="ion-pickers" class="ion-pickers"></div>
+      <form id="ion-answer-form" class="chem-form">
+        <label>Your formula<input id="ion-answer" placeholder="Enter a formula to check" maxlength="370" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <div class="actions">
+          <button type="submit">Check my formula</button>
+          <button type="button" class="primary" id="build-ionic">Build formula</button>
+        </div>
+      </form>
+      <p id="ion-feedback" class="status" role="status"></p>
+    </div>
+    <div class="pane plot-pane">
+      <div class="heading"><h2>Charge balance</h2></div>
+      <div id="ion-selection" class="reaction" tabindex="0" role="region" aria-label="Selected ions" hidden></div>
+      <div id="ion-result" hidden>
+        <div id="ion-formula" class="reaction balanced" tabindex="0" role="region" aria-label="Built ionic formula"></div>
+        <p id="ion-ratio"></p>
+        <div id="ion-working" class="ion-working" tabindex="0" role="region" aria-label="Charge calculation"></div>
+        <div class="actions"><button type="button" id="copy-ionic">Copy formula</button><button type="button" id="mass-from-ionic">Calculate formula mass</button></div>
+        <p id="ion-copy-status" class="status" role="status"></p>
+      </div>
     </div>
   </section>
   <footer class="footer"><a href="https://github.com/slowphase/classroom">Source on GitHub</a></footer>
@@ -837,6 +869,72 @@ function reactionText(sides, coefficients) {
     return prefix + formulaText(compound.parts) + compound.state;
   }).join(' + ')).join(' → ');
 }
+// Common classroom ions; formulas store the group without the charge.
+const ionData = [
+  ['Hydrogen','H',1], ['Lithium','Li',1], ['Sodium','Na',1], ['Potassium','K',1],
+  ['Silver','Ag',1], ['Ammonium','NH4',1], ['Magnesium','Mg',2], ['Calcium','Ca',2],
+  ['Barium','Ba',2], ['Zinc','Zn',2], ['Copper(I)','Cu',1], ['Copper(II)','Cu',2],
+  ['Iron(II)','Fe',2], ['Iron(III)','Fe',3], ['Aluminium','Al',3],
+  ['Fluoride','F',-1], ['Chloride','Cl',-1], ['Bromide','Br',-1], ['Iodide','I',-1],
+  ['Hydroxide','OH',-1], ['Nitrate','NO3',-1], ['Hydrogen carbonate','HCO3',-1],
+  ['Oxide','O',-2], ['Sulfide','S',-2], ['Sulfate','SO4',-2], ['Carbonate','CO3',-2],
+  ['Nitride','N',-3], ['Phosphate','PO4',-3]
+].map(([name, formula, charge]) => ({name, formula, charge}));
+function chargeText(charge, explicitOne = false) {
+  const magnitude = Math.abs(charge);
+  return (magnitude === 1 && !explicitOne ? '' : magnitude) + (charge < 0 ? '−' : '+');
+}
+function parseIon(raw, rawCharge, sign) {
+  const formula = normaliseSubscripts(raw.trim());
+  const magnitude = rawCharge.trim();
+  if (!/^[1-9]\d?$/.test(magnitude)) throw Error('Enter a whole-number charge magnitude from 1 to 99.');
+  if (/^\d/.test(formula)) throw Error('Enter the ion formula without a leading coefficient.');
+  const {parts, state} = parseCompound(formula);
+  const single = parts.length === 1 ? parts[0] : null;
+  if (state || !formula || formula !== normaliseSubscripts(formulaText(parts)) ||
+      (single?.opening === '(' && single.count === 1n)) {
+    throw Error('Use conventional ion notation without a state symbol or unnecessary outer brackets.');
+  }
+  const alreadyGrouped = single?.opening === '[' && single.count === 1n;
+  return {formula, charge: sign * Number(magnitude), parts, groupForRepeat: !alreadyGrouped && !(single?.symbol && single.count === 1n)};
+}
+function buildIonicFormula(cation, anion) {
+  if (cation.formula === anion.formula) throw Error('Choose two ions with different formulas.');
+  const positive = BigInt(cation.charge);
+  const negative = BigInt(-anion.charge);
+  const divisor = gcd(positive, negative);
+  const cations = negative / divisor;
+  const anions = positive / divisor;
+  const group = (ion, count) => {
+    if (count === 1n) return ion.formula;
+    return (ion.groupForRepeat ? '(' + ion.formula + ')' : ion.formula) + count;
+  };
+  const formula = group(cation, cations) + group(anion, anions);
+  return {formula, cations, anions, positiveTotal: cations * positive, negativeTotal: -anions * negative};
+}
+function checkIonicFormula(raw, result) {
+  const formula = normaliseSubscripts(raw.trim());
+  if (!formula) return {correct:false, feedback:'Enter your formula first.'};
+  if (/^\d/.test(formula)) return {correct:false, feedback:'Use subscripts within the formula instead of a leading coefficient.'};
+  let candidate;
+  try { candidate = parseCompound(formula); }
+  catch (error) { return {correct:false, feedback:error.message}; }
+  if (candidate.state) return {correct:false, feedback:'Enter the ionic formula without a state symbol.'};
+  if (formula === result.formula) return {correct:true, feedback:'Correct. This is the simplest neutral ratio.'};
+  const expected = parseCompound(result.formula).atoms;
+  if (candidate.atoms.size === expected.size && [...expected.keys()].every(symbol => candidate.atoms.has(symbol))) {
+    const [[symbol, amount]] = expected;
+    const actual = candidate.atoms.get(symbol);
+    const proportional = [...expected].every(([key, count]) => candidate.atoms.get(key) * amount === count * actual);
+    if (proportional && actual > amount) return {correct:false, feedback:'Use the smallest whole-number ratio of ions.'};
+    if (proportional && actual === amount) return {correct:false, feedback:'The atom counts match. Write the cation first, keep polyatomic ions together, and use brackets only to repeat a group.'};
+    return {correct:false, feedback:'Check the ion counts. Their positive and negative charge contributions must cancel.'};
+  }
+  return {correct:false, feedback:'Check the element symbols and keep each selected ion together.'};
+}
+function ionMath(parts, charge) {
+  return math('msup', math('mrow', ...formulaNodes(parts)), math('mtext', chargeText(charge)));
+}
 function showCounts(symbols, before, after) {
   const table = create('table');
   table.className = 'atom-table';
@@ -1013,11 +1111,7 @@ function selectElement(element) {
     const ions = math('math');
     element.charges.forEach((charge, index) => {
       if (index) ions.append(math('mo', ','));
-      const magnitude = Math.abs(charge);
-      const chargeText = (magnitude === 1 ? '' : magnitude) + (charge < 0 ? '−' : '+');
-      const symbol = math('mi', element.symbol);
-      symbol.setAttribute('mathvariant', 'normal');
-      ions.append(math('msup', symbol, math('mrow', math('mtext', chargeText))));
+      ions.append(ionMath([{symbol:element.symbol,count:1n}], charge));
     });
     addDetail('Common monatomic ions', ions);
   }
@@ -1114,10 +1208,150 @@ for (const select of massModes) {
     if (massFormula.value.trim()) renderFormulaMass();
   });
 }
+
+const ionSelection = byId('ion-selection');
+const ionResult = byId('ion-result');
+const ionAnswer = byId('ion-answer');
+const ionFeedback = byId('ion-feedback');
+const ionCopyStatus = byId('ion-copy-status');
+let builtIonFormula = '';
+function labelledControl(labelText, control) {
+  const label = create('label', labelText);
+  label.append(control);
+  return label;
+}
+function makeIonPicker(name, sign, initialFormula) {
+  const picks = ionData.filter(ion => Math.sign(ion.charge) === sign);
+  const picker = create('fieldset');
+  picker.className = 'ion-picker';
+  const search = create('input');
+  search.type = 'search';
+  search.placeholder = 'Name or formula';
+  search.autocomplete = 'off';
+  const select = create('select');
+  const custom = create('div');
+  custom.className = 'ion-custom';
+  custom.hidden = true;
+  const formula = create('input');
+  formula.maxLength = 160;
+  formula.autocapitalize = 'off';
+  formula.spellcheck = false;
+  const charge = create('input');
+  charge.inputMode = 'numeric';
+  charge.maxLength = 2;
+  custom.append(labelledControl('Ion formula', formula), labelledControl(sign > 0 ? 'Positive charge' : 'Negative charge', charge));
+  picker.append(create('legend', name), labelledControl('Search ' + name.toLowerCase() + 's', search), labelledControl('Select ' + name.toLowerCase(), select), custom);
+  byId('ion-pickers').append(picker);
+
+  function updateOptions(selected) {
+    const query = normaliseSubscripts(search.value.trim()).toLowerCase();
+    const placeholder = new Option('Choose an ion', '');
+    placeholder.disabled = true;
+    select.replaceChildren(placeholder);
+    for (const [index, ion] of picks.entries()) {
+      const matches = ion.name.toLowerCase().includes(query) || ion.formula.toLowerCase().includes(query);
+      if (matches) {
+        const display = formulaText(parseCompound(ion.formula).parts);
+        select.add(new Option(ion.name + ' · ' + display + chargeText(ion.charge), String(index)));
+      }
+    }
+    select.add(new Option('Enter a custom ion', 'custom'));
+    select.value = [...select.options].some(option => option.value === selected) ? selected : '';
+    custom.hidden = select.value !== 'custom';
+  }
+  updateOptions(String(picks.findIndex(ion => ion.formula === initialFormula)));
+  return {
+    watch(onChange) {
+      search.addEventListener('input', () => { updateOptions(select.value); onChange(); });
+      select.addEventListener('change', () => { custom.hidden = select.value !== 'custom'; onChange(); });
+      formula.addEventListener('input', onChange);
+      charge.addEventListener('input', onChange);
+    },
+    read() {
+      if (select.value === 'custom') return parseIon(formula.value, charge.value, sign);
+      if (select.value === '') throw Error('Select ' + (sign > 0 ? 'a cation.' : 'an anion.'));
+      const ion = picks[Number(select.value)];
+      return parseIon(ion.formula, String(Math.abs(ion.charge)), sign);
+    }
+  };
+}
+const cationPicker = makeIonPicker('Cation', 1, 'Al');
+const anionPicker = makeIonPicker('Anion', -1, 'SO4');
+function clearIonResult() {
+  builtIonFormula = '';
+  ionResult.hidden = true;
+  ionFeedback.textContent = '';
+  ionCopyStatus.textContent = '';
+  ionAnswer.removeAttribute('aria-invalid');
+}
+function refreshIonSelection() {
+  clearIonResult();
+  ionSelection.hidden = true;
+  try {
+    const cation = cationPicker.read();
+    const anion = anionPicker.read();
+    ionSelection.replaceChildren(math('math', ionMath(cation.parts,cation.charge), math('mo', '+'), ionMath(anion.parts,anion.charge)));
+    ionSelection.hidden = false;
+  } catch {
+    // Custom ion edits may be incomplete. Validate them on Check or Build.
+  }
+}
+function runIonBuilder(check) {
+  clearIonResult();
+  try {
+    const cation = cationPicker.read();
+    const anion = anionPicker.read();
+    const result = buildIonicFormula(cation, anion);
+    if (check) {
+      const verdict = checkIonicFormula(ionAnswer.value, result);
+      ionFeedback.textContent = verdict.feedback;
+      if (!verdict.correct) ionAnswer.setAttribute('aria-invalid', 'true');
+      return;
+    }
+    builtIonFormula = result.formula;
+    byId('ion-formula').replaceChildren(math('math', ...formulaNodes(parseCompound(builtIonFormula).parts)));
+    byId('ion-ratio').textContent = result.cations + ' : ' + result.anions + ' cation-to-anion ratio';
+    const contribution = (count, charge) => [
+      math('mo', '('), math('mn', String(count)), math('mo', '×'),
+      math('mo', '('), math('mn', String(charge)), math('mo', ')'), math('mo', ')')
+    ];
+    byId('ion-working').replaceChildren(math('math',
+      ...contribution(result.cations, cation.charge), math('mo', '+'),
+      ...contribution(result.anions, anion.charge), math('mo', '='),
+      math('mn', '+' + result.positiveTotal), math('mo', '−'),
+      math('mn', String(-result.negativeTotal)), math('mo', '='), math('mn', '0')
+    ));
+    ionResult.hidden = false;
+    ionFeedback.textContent = 'The positive and negative charges cancel.';
+  } catch (error) {
+    ionFeedback.textContent = error.message;
+  }
+}
+for (const picker of [cationPicker, anionPicker]) picker.watch(refreshIonSelection);
+byId('ion-answer-form').addEventListener('submit', event => { event.preventDefault(); runIonBuilder(true); });
+ionAnswer.addEventListener('input', clearIonResult);
+byId('build-ionic').addEventListener('click', () => runIonBuilder(false));
+byId('copy-ionic').addEventListener('click', async () => {
+  const formula = builtIonFormula;
+  let message;
+  try {
+    await navigator.clipboard.writeText(formulaText(parseCompound(formula).parts));
+    message = 'Formula copied.';
+  } catch {
+    message = 'Clipboard unavailable. Select the displayed formula to copy it.';
+  }
+  if (builtIonFormula === formula) ionCopyStatus.textContent = message;
+});
+byId('mass-from-ionic').addEventListener('click', () => {
+  massFormula.value = builtIonFormula;
+  renderFormulaMass();
+  location.hash = 'formula-mass';
+});
 loadExample();
 updateEquation();
 buildPeriodicTable();
 renderFormulaMass();
+refreshIonSelection();
 showRoute();
 </script>
 </body>
