@@ -28,3 +28,19 @@ test('known configurations and irregular ground states produce the right shell p
     Au:'2,8,18,32,18,1',Lr:'2,8,18,32,32,8,3',Og:'2,8,18,32,32,18,8'
   })) assert.equal(elements.get(symbol).shells.join(','),expected,symbol);
 });
+
+test('expanded electron configurations preserve the population in each shell', () => {
+  for (const element of elementData) {
+    const shells = Array(element.shells.length).fill(0);
+    const orbitals = new Set();
+    for (const {shell,orbital,population} of element.orbitals) {
+      assert.ok(population > 0 && population <= {s:2,p:6,d:10,f:14}[orbital],element.symbol);
+      const key = shell + orbital;
+      assert.ok(!orbitals.has(key),element.symbol + ' ' + key);
+      orbitals.add(key);
+      shells[shell - 1] += population;
+    }
+    assert.deepEqual(shells,Array.from(element.shells),element.symbol);
+  }
+  assert.equal(elements.get('Mg').orbitals.map(({shell,orbital,population})=>shell+orbital+population).join(' '),'1s2 2s2 2p6 3s2');
+});

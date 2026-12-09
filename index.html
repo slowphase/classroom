@@ -129,6 +129,10 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .element-detail dd,.mass-totals dd{margin:.12rem 0 0;font-variant-numeric:tabular-nums}
 .element-detail dd{font-size:.83rem}
 .element-detail .electron-arrangement dd{font-size:1rem;font-weight:650;color:var(--ink)}
+.electron-configuration{margin:.32rem 0 0;font-size:.81rem;line-height:1.35}
+.electron-configuration strong{color:var(--muted);font-weight:500;margin-inline-end:.45rem}
+.electron-configuration span{white-space:nowrap}
+.electron-configuration sup{line-height:0}
 .element-detail .configuration-status{margin:.32rem 0 0;color:var(--amber);font-size:.73rem;line-height:1.2}
 .element-fit .element-grid{min-width:43rem;grid-template-columns:1.35rem repeat(18,minmax(2rem,1fr))}
 .element-fit{--element-tile-height:clamp(2.7rem,calc((100dvh - 266px)/9),4.1rem)}
@@ -788,18 +792,19 @@ const electronConfigurations = [
   "[Rn]5f146d37s2", "[Rn]5f146d47s2", "[Rn]5f146d57s2", "[Rn]5f146d67s2", "[Rn]5f146d77s2", "[Rn]5f146d87s2", "[Rn]5f146d97s2", "[Rn]5f146d107s2",
   "[Rn]5f146d107s27p1", "[Rn]5f146d107s27p2", "[Rn]5f146d107s27p3", "[Rn]5f146d107s27p4", "[Rn]5f146d107s27p5", "[Rn]5f146d107s27p6"
 ];
-const shellsBySymbol = new Map();
+const orbitalsBySymbol = new Map();
 for (const element of elementData) {
   const configuration = electronConfigurations[element.number - 1];
   const core = configuration.match(/^\[([A-Z][a-z]?)\]/)?.[1];
-  const shells = core ? [...shellsBySymbol.get(core)] : [];
-  for (const [,n,,population] of configuration.matchAll(/([1-7])([spdf])(\d{1,2})?(?=[1-7][spdf]|$)/g)) {
-    const index = Number(n) - 1;
-    shells[index] = (shells[index] ?? 0) + Number(population ?? 1);
-  }
+  const outer = [...configuration.matchAll(/([1-7])([spdf])(\d{1,2})?(?=[1-7][spdf]|$)/g)]
+    .map(([,shell, orbital, population]) => ({shell:Number(shell), orbital, population:Number(population ?? 1)}));
+  const orbitals = [...(orbitalsBySymbol.get(core) ?? []), ...outer];
+  const shells = [];
+  for (const {shell, population} of orbitals) shells[shell - 1] = (shells[shell - 1] ?? 0) + population;
   element.shells = shells;
+  element.orbitals = orbitals;
   element.configurationStatus = element.number >= 104 ? 'predicted' : element.number === 103 ? 'inferred' : 'tabulated';
-  shellsBySymbol.set(element.symbol,shells);
+  orbitalsBySymbol.set(element.symbol,orbitals);
 }
 
 const elements = new Map(elementData.map(element => [element.symbol, element]));
@@ -1266,6 +1271,15 @@ function selectElement(element) {
     addDetail('Common monatomic ions', ions);
   }
   info.append(create('h3',element.name),category,details);
+  const configuration = create('p');
+  configuration.className = 'electron-configuration';
+  configuration.append(create('strong','Electron configuration'));
+  for (const {shell,orbital,population} of element.orbitals) {
+    const term = create('span',String(shell) + orbital);
+    term.append(create('sup',String(population)));
+    configuration.append(' ',term);
+  }
+  info.append(configuration);
   if (element.configurationStatus !== 'tabulated') {
     const status = create('p',element.configurationStatus === 'predicted' ?
       'Predicted ground-state configuration.' : 'Ground-state configuration inferred from theory and ionisation evidence.');
