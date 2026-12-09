@@ -133,6 +133,21 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .ion-working{margin:0;padding:.1rem 0 .65rem;overflow:auto}
 .ion-working math{min-width:max-content;font-size:1.1rem}
 .ion-picker input,.ion-picker select{min-width:0}
+.physics-controls,.physics-fields{display:grid;gap:.85rem}
+.physics-controls .hint{margin:0}
+.physics-input-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(5.5rem,.52fr);align-items:end;gap:.55rem}
+.physics-input-row input{font-variant-numeric:tabular-nums}
+.physics-label{display:flex;align-items:baseline;gap:.38rem}
+.physics-label math{font-size:1.05rem;color:var(--accent)}
+.physics-steps{list-style:none;padding:0;margin:0;display:grid;gap:.7rem}
+.physics-step{border-bottom:1px solid var(--line);padding-bottom:.7rem;min-width:0}
+.physics-step h3{margin:0 0 .35rem;color:var(--muted);font-size:.81rem;font-weight:650}
+.physics-step .physics-expression{overflow:auto;padding:.2rem .15rem;min-width:0}
+.physics-expression math{font-size:clamp(1.08rem,2.3vw,1.4rem);min-width:max-content}
+.physics-step.is-result{border:0;padding:.2rem 0}
+.physics-step.is-result math{color:var(--accent);font-size:clamp(1.45rem,3vw,2.125rem)}
+#physics-status:not(:empty){color:var(--amber)}
+.assistive-text{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:720px){.board{grid-template-columns:1fr}.wrap{width:calc(100% - 1.5rem)}.data th:first-child{width:1.7rem}.element-controls label{flex:1 1 12rem;max-width:none}.element-detail{display:grid}}
 @media print{:root{color-scheme:light;--bg:white;--panel:white;--surface:white;--line:#aaa;--ink:#111;--muted:#454f5b;--accent:#134d70;--teal:#15594a}.top,.footer,.tool-heading a,.board>.pane:first-child,.plot-controls{display:none!important}.board{display:block}.element-scroll{overflow:visible}}
 </style>
@@ -174,6 +189,15 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
         <a class="tool-tile" href="#ionic-formula-builder" data-panel="ion-panel">
           <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="12" r="4.5"/><circle cx="17.5" cy="12" r="4.5"/><path d="M5 12h3m-1.5-1.5v3M16 12h3"/></svg>
           <span><strong>Ionic formula builder</strong><small>Build neutral formulas from ionic charges.</small></span>
+        </a>
+      </div>
+    </section>
+    <section class="tool-group">
+      <h2>Physics</h2>
+      <div class="tool-grid">
+        <a class="tool-tile" href="#physics-solvers" data-panel="physics-panel">
+          <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5 5 13h6l-1 8.5L19 11h-6z"/></svg>
+          <span><strong>Physics solvers</strong><small>Work through net force and Ohm’s law.</small></span>
         </a>
       </div>
     </section>
@@ -287,8 +311,33 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
       </div>
     </div>
   </section>
+  <section id="physics-panel" aria-label="Physics solvers" class="board" hidden>
+    <div class="pane">
+      <div class="heading"><h2>Equation and values</h2></div>
+      <form id="physics-form" class="physics-controls" novalidate>
+        <label>Equation<select id="physics-equation"></select></label>
+        <p id="physics-context" class="hint"></p>
+        <label>Unknown quantity<select id="physics-unknown"></select></label>
+        <div id="physics-fields" class="physics-fields"></div>
+        <label>Output unit<select id="physics-output-unit"></select></label>
+        <p id="physics-number-hint" class="hint">For scientific notation, use e, as in 2.5e−3.</p>
+        <div class="actions">
+          <button type="submit" class="primary">Solve equation</button>
+          <button type="button" id="physics-example">Load worked example</button>
+          <button type="button" class="quiet" id="physics-clear">Clear inputs</button>
+        </div>
+      </form>
+      <p id="physics-status" class="status" role="status"></p>
+    </div>
+    <div class="pane plot-pane">
+      <div class="heading"><h2>Working</h2></div>
+      <ol class="physics-steps" id="physics-steps"></ol>
+      <p id="physics-announcement" class="assistive-text" role="status"></p>
+    </div>
+  </section>
   <footer class="footer"><a href="https://github.com/slowphase/classroom">Source on GitHub</a></footer>
 </main>
+<script src="./physics-engine.js"></script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
@@ -1372,6 +1421,188 @@ byId('mass-from-ionic').addEventListener('click', () => {
   renderFormulaMass();
   location.hash = 'formula-mass';
 });
+
+const physicsEquation = byId('physics-equation');
+const physicsUnknown = byId('physics-unknown');
+const physicsOutputUnit = byId('physics-output-unit');
+const physicsFields = byId('physics-fields');
+const physicsStatus = byId('physics-status');
+const physicsSteps = byId('physics-steps');
+const physicsAnnouncement = byId('physics-announcement');
+const physicsDrafts = new Map();
+
+function physicsDraft() {
+  const id = physicsEquation.value;
+  if (!physicsDrafts.has(id)) {
+    physicsDrafts.set(id, {unknown:physics.equations[id].defaultUnknown, inputs:{}, outputUnits:{}});
+  }
+  return physicsDrafts.get(id);
+}
+function physicsSymbol(key) {
+  const [letter, subscript] = physics.quantities[key].symbol;
+  const name = math('mi', letter);
+  return subscript ? math('msub', name, math('mtext', subscript)) : name;
+}
+function physicsNumber(value) {
+  const [coefficient, exponent] = physics.formatNumber(value).split('e');
+  const number = math('mn', coefficient.replace('-', '−'));
+  return exponent === undefined ? number :
+    math('mrow', number, math('mo','×'), math('msup', math('mn','10'), math('mn',exponent.replace('-','−'))));
+}
+function physicsMeasurement(value, unit) {
+  const space = math('mspace');
+  space.setAttribute('width','0.22em');
+  const unitNode = unit.endsWith('/s²')
+    ? math('mrow', math('mtext',unit.slice(0,-3)), math('mo','/'), math('msup',math('mtext','s'),math('mn','2')))
+    : math('mtext',unit);
+  return math('mrow', physicsNumber(value), space, unitNode);
+}
+function physicsExpression(tree, values) {
+  if (typeof tree === 'string') {
+    return values ? physicsMeasurement(values[tree], physics.quantities[tree].si) : physicsSymbol(tree);
+  }
+  if (typeof tree === 'number') return physicsNumber(tree);
+  const [operation, left, right] = tree;
+  const a = physicsExpression(left, values);
+  const b = physicsExpression(right, values);
+  const grouped = node => math('mrow', math('mo','('), node, math('mo',')'));
+  switch (operation) {
+    case 'multiply': return math('mrow', values ? grouped(a) : a, math('mo','×'), values ? grouped(b) : b);
+    case 'divide': return math('mfrac', a, b);
+    case 'power': return math('msup', Array.isArray(left) || values ? grouped(a) : a, b);
+    case 'root': return right === 2 ? math('msqrt', a) : math('mroot', a, b);
+  }
+}
+function physicsStep(label, expressions, result = false) {
+  const step = create('li');
+  step.className = 'physics-step' + (result ? ' is-result' : '');
+  step.append(create('h3',label));
+  for (const expression of expressions) {
+    const line = create('div');
+    line.className = 'physics-expression';
+    line.append(expression);
+    step.append(line);
+  }
+  physicsSteps.append(step);
+}
+function fillPhysicsUnits(select, quantity, unit) {
+  select.replaceChildren(...Object.keys(quantity.units).map(name => new Option(name,name)));
+  select.value = unit;
+}
+function renderPhysicsInputs() {
+  const draft = physicsDraft();
+  const equation = physics.equations[physicsEquation.value];
+  const keys = Object.keys(equation.forms);
+  physicsUnknown.replaceChildren(...keys.map(key => {
+    const {name,symbol,plainSymbol,si} = physics.quantities[key];
+    return new Option(name + ' (' + (plainSymbol ?? symbol[0]) + ', ' + si + ')',key);
+  }));
+  physicsUnknown.value = draft.unknown;
+  const target = physics.quantities[draft.unknown];
+  fillPhysicsUnits(physicsOutputUnit,target,draft.outputUnits[draft.unknown] ?? target.si);
+  byId('physics-context').textContent = equation.context;
+  physicsFields.replaceChildren();
+  for (const key of keys) {
+    if (key === draft.unknown) continue;
+    const quantity = physics.quantities[key];
+    const known = draft.inputs[key] ??= {value:'',unit:quantity.si};
+    const input = create('input');
+    input.id = 'physics-value-' + key;
+    input.value = known.value;
+    input.maxLength = 48;
+    input.spellcheck = false;
+    input.autocomplete = 'off';
+    input.setAttribute('autocapitalize','off');
+    input.setAttribute('aria-label',quantity.name + ' value');
+    input.setAttribute('aria-describedby','physics-number-hint');
+    const label = create('label');
+    const caption = create('span');
+    caption.className = 'physics-label';
+    caption.append(math('math',physicsSymbol(key)),quantity.name);
+    label.append(caption,input);
+    const unit = create('select');
+    unit.setAttribute('aria-label',quantity.name + ' unit');
+    fillPhysicsUnits(unit,quantity,known.unit);
+    const row = create('div');
+    row.className = 'physics-input-row';
+    row.append(label,labelledControl('Unit',unit));
+    physicsFields.append(row);
+    input.addEventListener('input', () => { known.value = input.value; renderPhysicsWorking(); });
+    unit.addEventListener('change', () => { known.unit = unit.value; renderPhysicsWorking(); });
+  }
+  renderPhysicsWorking();
+}
+function renderPhysicsWorking(solved) {
+  const equation = physics.equations[physicsEquation.value];
+  const {unknown} = physicsDraft();
+  const relationship = equation.forms[unknown];
+  physicsStatus.textContent = '';
+  physicsAnnouncement.textContent = '';
+  for (const input of physicsFields.querySelectorAll('input[aria-invalid]')) input.removeAttribute('aria-invalid');
+  physicsSteps.replaceChildren();
+  physicsStep('Original equation', [
+    math('math',physicsSymbol(equation.original),math('mo','='),physicsExpression(equation.forms[equation.original]))
+  ]);
+  physicsStep(unknown === equation.original ? 'Equation for the unknown' : 'Rearranged equation', [
+    math('math',physicsSymbol(unknown),math('mo','='),physicsExpression(relationship))
+  ]);
+  if (!solved) return;
+  if (solved.conversions.length) {
+    physicsStep('Convert the known values to SI', solved.conversions.map(({key,value,from,siValue,to}) =>
+      math('math',physicsSymbol(key),math('mo','='),physicsMeasurement(value,from),math('mo','='),physicsMeasurement(siValue,to))
+    ));
+  }
+  const target = physics.quantities[unknown];
+  const output = physicsOutputUnit.value;
+  physicsStep('Substitute the known values', [
+    math('math',physicsSymbol(unknown),math('mo','='),physicsExpression(relationship,solved.values))
+  ]);
+  if (output !== target.si) {
+    physicsStep('Convert the result', [
+      math('math',physicsMeasurement(solved.siResult,target.si),math('mo','='),physicsMeasurement(solved.result,output))
+    ]);
+  }
+  physicsStep('Result', [math('math',physicsSymbol(unknown),math('mo','='),physicsMeasurement(solved.result,output))], true);
+  physicsAnnouncement.textContent = target.name + ': ' + physics.formatNumber(solved.result) + ' ' + output;
+}
+function solvePhysicsForm() {
+  const {unknown,inputs} = physicsDraft();
+  try {
+    renderPhysicsWorking(physics.solve(physicsEquation.value,unknown,inputs,physicsOutputUnit.value));
+  } catch (error) {
+    renderPhysicsWorking();
+    physicsStatus.textContent = error.message;
+    if (error.field) {
+      const input = byId('physics-value-' + error.field);
+      input?.setAttribute('aria-invalid','true');
+      input?.focus();
+    }
+  }
+}
+for (const [key, definition] of Object.entries(physics.equations)) physicsEquation.add(new Option(definition.name,key));
+physicsEquation.addEventListener('change',renderPhysicsInputs);
+physicsUnknown.addEventListener('change', () => { physicsDraft().unknown = physicsUnknown.value; renderPhysicsInputs(); });
+physicsOutputUnit.addEventListener('change', () => {
+  const draft = physicsDraft();
+  draft.outputUnits[draft.unknown] = physicsOutputUnit.value;
+  renderPhysicsWorking();
+});
+byId('physics-form').addEventListener('submit', event => { event.preventDefault(); solvePhysicsForm(); });
+byId('physics-example').addEventListener('click', () => {
+  const draft = physicsDraft();
+  const {example} = physics.equations[physicsEquation.value];
+  draft.unknown = example.unknown;
+  draft.inputs = Object.fromEntries(Object.entries(example.inputs).map(([key,input]) => [key,{...input}]));
+  draft.outputUnits[example.unknown] = physics.quantities[example.unknown].si;
+  renderPhysicsInputs();
+  solvePhysicsForm();
+});
+byId('physics-clear').addEventListener('click', () => {
+  for (const input of Object.values(physicsDraft().inputs)) input.value = '';
+  renderPhysicsInputs();
+  physicsFields.querySelector('input')?.focus();
+});
+renderPhysicsInputs();
 loadExample();
 updateEquation();
 buildPeriodicTable();
