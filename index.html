@@ -378,7 +378,7 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
   </section>
   <footer class="footer"><a href="https://github.com/slowphase/classroom">Source on GitHub</a></footer>
 </main>
-<script src="./physics-engine.js"></script>
+<script src="./physics-engine.js?v=5"></script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
@@ -1743,47 +1743,55 @@ function solvePhysicsForm() {
     }
   }
 }
-for (const topic of physics.topics) {
-  const group = create('optgroup');
-  group.label = topic;
-  for (const [key,definition] of Object.entries(physics.equations)) {
-    if (definition.topic === topic) group.append(new Option(definition.name,key));
+function initialisePhysicsControls() {
+  if (typeof physics === 'undefined' || !physics.topics) {
+    physicsStatus.textContent = 'The physics equations could not load. Reload this page to try again.';
+    for (const control of byId('physics-form').elements) control.disabled = true;
+    return;
   }
-  physicsEquation.append(group);
+  for (const topic of physics.topics) {
+    const group = create('optgroup');
+    group.label = topic;
+    for (const [key,definition] of Object.entries(physics.equations)) {
+      if (definition.topic === topic) group.append(new Option(definition.name,key));
+    }
+    physicsEquation.append(group);
+  }
+  physicsEquation.addEventListener('change',renderPhysicsInputs);
+  physicsUnknown.addEventListener('change', () => { physicsDraft().unknown = physicsUnknown.value; renderPhysicsInputs(); });
+  physicsOutputUnit.addEventListener('change', () => {
+    const draft = physicsDraft();
+    draft.outputUnits[draft.unknown] = physicsOutputUnit.value;
+    renderPhysicsWorking();
+  });
+  byId('physics-form').addEventListener('submit', event => { event.preventDefault(); solvePhysicsForm(); });
+  byId('physics-example').addEventListener('click', () => {
+    const draft = physicsDraft();
+    const {example} = physics.equations[physicsEquation.value];
+    draft.unknown = example.unknown;
+    draft.inputs = Object.fromEntries(Object.entries(example.inputs).map(([key,input]) => [key,{...input}]));
+    const target = physics.quantities[example.unknown];
+    draft.outputUnits[example.unknown] = target.defaultUnit ?? target.si;
+    renderPhysicsInputs();
+    solvePhysicsForm();
+  });
+  byId('physics-clear').addEventListener('click', () => {
+    for (const [key,input] of Object.entries(physicsDraft().inputs)) {
+      const quantity = physics.quantities[key];
+      input.value = quantity.initialValue === undefined ? '' : String(physics.convert(Number(quantity.initialValue),key,quantity.si,input.unit));
+    }
+    renderPhysicsInputs();
+    physicsFields.querySelector('input')?.focus();
+  });
+  renderPhysicsInputs();
 }
-physicsEquation.addEventListener('change',renderPhysicsInputs);
-physicsUnknown.addEventListener('change', () => { physicsDraft().unknown = physicsUnknown.value; renderPhysicsInputs(); });
-physicsOutputUnit.addEventListener('change', () => {
-  const draft = physicsDraft();
-  draft.outputUnits[draft.unknown] = physicsOutputUnit.value;
-  renderPhysicsWorking();
-});
-byId('physics-form').addEventListener('submit', event => { event.preventDefault(); solvePhysicsForm(); });
-byId('physics-example').addEventListener('click', () => {
-  const draft = physicsDraft();
-  const {example} = physics.equations[physicsEquation.value];
-  draft.unknown = example.unknown;
-  draft.inputs = Object.fromEntries(Object.entries(example.inputs).map(([key,input]) => [key,{...input}]));
-  const target = physics.quantities[example.unknown];
-  draft.outputUnits[example.unknown] = target.defaultUnit ?? target.si;
-  renderPhysicsInputs();
-  solvePhysicsForm();
-});
-byId('physics-clear').addEventListener('click', () => {
-  for (const [key,input] of Object.entries(physicsDraft().inputs)) {
-    const quantity = physics.quantities[key];
-    input.value = quantity.initialValue === undefined ? '' : String(physics.convert(Number(quantity.initialValue),key,quantity.si,input.unit));
-  }
-  renderPhysicsInputs();
-  physicsFields.querySelector('input')?.focus();
-});
-renderPhysicsInputs();
 loadExample();
 updateEquation();
 buildPeriodicTable();
 renderFormulaMass();
 refreshIonSelection();
 showRoute();
+initialisePhysicsControls();
 </script>
 </body>
 </html>
