@@ -102,7 +102,7 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .element-grid{display:grid;grid-template-columns:1.4rem repeat(18,minmax(2.75rem,1fr));gap:3px;min-width:55rem;align-items:stretch}
 .element-axis,.series-label,.series-marker{align-self:center;color:var(--muted);font-size:.72rem;text-align:center}
 .series-label{text-align:left;padding-left:.3rem}
-.element-tile{display:grid;justify-items:center;gap:.12rem;min-height:3.45rem;padding:.3rem .15rem;line-height:1.1;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--family) 12%,var(--bg));border-color:color-mix(in srgb,var(--family) 40%,var(--line))}
+.element-tile{display:grid;justify-items:center;gap:.12rem;min-height:var(--element-tile-height,3.45rem);padding:.3rem .15rem;line-height:1.1;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--family) 12%,var(--bg));border-color:color-mix(in srgb,var(--family) 40%,var(--line))}
 .element-tile small{font-size:.69rem;color:var(--ink)}
 .element-tile strong{font-size:1.06rem;color:var(--family)}
 .element-tile:hover{border-color:var(--family)}
@@ -116,11 +116,49 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .element-legend li::before{content:"";width:.58rem;height:.58rem;background:var(--family);display:inline-block;border-radius:.12rem}
 .element-search-results{display:flex;flex-wrap:wrap;gap:.4rem;margin-block:.65rem}
 .element-search-results [aria-pressed=true]{border-color:var(--accent)}
-.element-detail{display:flex;flex-wrap:wrap;gap:.5rem 1.15rem;border-bottom:1px solid var(--line);padding:.55rem 0 .7rem;margin:.3rem 0 .65rem}
-.element-detail h3{margin:0;font-size:1.12rem;align-self:center}
-.element-detail dl,.mass-totals{display:flex;flex-wrap:wrap;gap:.55rem 1rem;margin:0}
+.element-layout{position:relative}
+.element-detail{display:grid;grid-template-columns:5rem minmax(0,1fr) auto;align-items:center;gap:.8rem;background:var(--surface);border:1px solid var(--line);border-radius:.55rem;padding:.55rem .75rem;margin:.25rem 0 .7rem;min-width:0}
+.element-focus-tile{border:1px solid color-mix(in srgb,var(--family) 50%,var(--line));border-radius:.4rem;min-height:5.6rem;padding:.42rem .3rem;align-content:center;gap:.25rem}
+.element-focus-tile strong{font-size:2.1rem}
+.element-focus-tile small{font-size:.75rem}
+.element-info{min-width:0}
+.element-detail h3{margin:0 0 .3rem;font-size:1.17rem;line-height:1.15}
+.element-detail .element-family{margin:0 0 .45rem;color:var(--family);font-size:.77rem;font-weight:650}
+.element-detail dl,.mass-totals{display:flex;flex-wrap:wrap;gap:.4rem .8rem;margin:0}
 .element-detail dt,.mass-totals dt{color:var(--muted);font-size:.78rem}
 .element-detail dd,.mass-totals dd{margin:.12rem 0 0;font-variant-numeric:tabular-nums}
+.element-detail dd{font-size:.83rem}
+.element-detail .configuration-status{margin:.32rem 0 0;color:var(--amber);font-size:.73rem;line-height:1.2}
+.electron-figure{margin:0;width:clamp(6.5rem,16vw,9rem);text-align:center}
+.electron-figure svg{display:block;width:100%;height:auto;max-height:8rem}
+.electron-figure figcaption{color:var(--muted);font-size:.62rem;line-height:1.15}
+.electron-ring{fill:none;stroke:var(--line);stroke-width:1.5}
+.electron-inner{fill:var(--muted)}
+.electron-outer{fill:var(--accent)}
+.electron-nucleus{fill:var(--panel);stroke:var(--muted);stroke-width:1.15}
+.electron-symbol{fill:var(--ink);font-size:14px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.element-fit .element-grid{min-width:43rem;grid-template-columns:1.35rem repeat(18,minmax(2rem,1fr))}
+.element-fit{--element-tile-height:clamp(2.7rem,calc((100dvh - 266px)/9),4.1rem)}
+.element-fit .element-grid .element-tile{padding:.15rem .1rem;gap:.05rem}
+.element-fit .element-grid .element-tile strong{font-size:1rem}
+.element-fit .element-grid .element-tile small{font-size:.65rem}
+.element-fit .element-controls{margin-bottom:.32rem}
+.element-fit .element-scroll{padding-bottom:.22rem}
+.element-fit .element-legend{margin-top:.2rem}
+.wrap:has(#elements-panel.element-fit:not([hidden])){width:calc(100% - 1.5rem);max-width:none}
+.wrap:has(#elements-panel.element-fit:not([hidden])) .tool-heading{display:flex;gap:1rem;align-items:center;padding:.2rem 0}
+.wrap:has(#elements-panel.element-fit:not([hidden])) .tool-heading h1{font-size:1.65rem}
+#elements-panel.element-fit .pane{padding:.6rem .75rem}
+@media(min-width:1180px){
+  .element-layout[data-table-visible=true] .element-detail{position:absolute;z-index:1;top:1.55rem;left:15%;width:49%;height:calc(var(--element-tile-height,3.45rem)*3 - .45rem);margin:0}
+  .element-layout[data-table-visible=true] .electron-figure svg{max-height:calc(var(--element-tile-height,3.45rem)*3 - 2.15rem)}
+}
+@media(max-width:520px){
+  .element-detail{grid-template-columns:minmax(0,1fr) auto}
+  .element-focus-tile{grid-column:1;grid-row:1;width:5rem}
+  .element-info{grid-column:1/-1;grid-row:2}
+  .electron-figure{grid-column:2;grid-row:1}
+}
 .mass-totals{margin-top:1.1rem}
 .mass-totals dd{font-size:1.44rem;font-weight:700;color:var(--accent)}
 .mass-working{margin:.75rem 0 0;padding:.4rem .15rem}
@@ -148,7 +186,7 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .physics-step.is-result math{color:var(--accent);font-size:clamp(1.45rem,3vw,2.125rem)}
 #physics-status:not(:empty){color:var(--amber)}
 .assistive-text{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:720px){.board{grid-template-columns:1fr}.wrap{width:calc(100% - 1.5rem)}.data th:first-child{width:1.7rem}.element-controls label{flex:1 1 12rem;max-width:none}.element-detail{display:grid}}
+@media(max-width:720px){.board{grid-template-columns:1fr}.wrap{width:calc(100% - 1.5rem)}.data th:first-child{width:1.7rem}.element-controls label{flex:1 1 12rem;max-width:none}}
 @media print{:root{color-scheme:light;--bg:white;--panel:white;--surface:white;--line:#aaa;--ink:#111;--muted:#454f5b;--accent:#134d70;--teal:#15594a}.top,.footer,.tool-heading a,.board>.pane:first-child,.plot-controls{display:none!important}.board{display:block}.element-scroll{overflow:visible}}
 </style>
 </head>
@@ -248,19 +286,22 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
   </section>
   <section id="elements-panel" aria-label="Periodic table" class="element-board" hidden>
     <div class="pane">
-      <div class="heading"><h2>Periodic table</h2></div>
       <div class="element-controls">
         <label>Find an element<input id="element-search" type="search" placeholder="Name, symbol or atomic number" autocomplete="off"></label>
         <label>Mass convention<select id="element-mode"><option value="school">School mode</option><option value="qcaa">QCAA precision</option></select></label>
+        <button id="element-fit" type="button" aria-pressed="false">Fit to screen</button>
       </div>
       <p id="element-search-status" class="hint" role="status" hidden></p>
       <div id="element-matches" class="element-search-results" hidden></div>
-      <div id="element-detail" class="element-detail" aria-live="polite"></div>
-      <div id="element-scroll" class="element-scroll" tabindex="0" role="region" aria-label="Periodic table, scroll horizontally to see all groups">
-        <div id="element-grid" class="element-grid"></div>
+      <div id="element-layout" class="element-layout" data-table-visible="true">
+        <div id="element-detail" class="element-detail" aria-live="polite"></div>
+        <div id="element-scroll" class="element-scroll" tabindex="0" role="region" aria-label="Periodic table, scroll horizontally to see all groups">
+          <div id="element-grid" class="element-grid"></div>
+        </div>
       </div>
       <ul id="element-legend" class="element-legend" aria-label="Element categories"></ul>
       <p class="hint">School mode rounds to the nearest whole number (halves round up), with Cl at 35.5 and Cu at 63.5. A dash indicates no standard atomic weight. QCAA precision shows representative isotope values in parentheses where applicable. <a class="source-link" href="https://www.qcaa.qld.edu.au/downloads/senior-qce/sciences/snr_chemistry_25_formula_data_book.pdf#page=7">QCAA formula and data book</a></p>
+      <p class="hint">Electron arrangements are derived from neutral ground-state configurations. <a class="source-link" href="https://www.nist.gov/system/files/documents/2019/07/10/nist_periodictable_june_2019-nocrop.pdf">NIST configurations</a> · <a class="source-link" href="https://en.wikipedia.org/wiki/Electron_configurations_of_the_elements_(data_page)#Data">Predicted configurations for elements 109–118</a></p>
     </div>
   </section>
   <section id="mass-panel" aria-label="Formula mass" class="board" hidden>
@@ -735,6 +776,54 @@ const elementData = [
   symbol, name, period, group, qcaa, charges, number: index + 1,
   isotope: qcaa.startsWith('(')
 }));
+
+// Neutral ground-state configurations, indexed by atomic number.
+// Z=1–108: NIST Periodic Table, June 2019. Z=109–118: predicted
+// configurations in the cited data table. Z=104–118 are labelled predicted.
+const electronConfigurations = [
+  "1s", "1s2", "1s22s", "1s22s2", "1s22s22p", "1s22s22p2", "1s22s22p3", "1s22s22p4",
+  "1s22s22p5", "1s22s22p6", "[Ne]3s", "[Ne]3s2", "[Ne]3s23p", "[Ne]3s23p2", "[Ne]3s23p3", "[Ne]3s23p4",
+  "[Ne]3s23p5", "[Ne]3s23p6", "[Ar]4s", "[Ar]4s2", "[Ar]3d4s2", "[Ar]3d24s2", "[Ar]3d34s2", "[Ar]3d54s",
+  "[Ar]3d54s2", "[Ar]3d64s2", "[Ar]3d74s2", "[Ar]3d84s2", "[Ar]3d104s", "[Ar]3d104s2", "[Ar]3d104s24p", "[Ar]3d104s24p2",
+  "[Ar]3d104s24p3", "[Ar]3d104s24p4", "[Ar]3d104s24p5", "[Ar]3d104s24p6", "[Kr]5s", "[Kr]5s2", "[Kr]4d5s2", "[Kr]4d25s2",
+  "[Kr]4d45s", "[Kr]4d55s", "[Kr]4d55s2", "[Kr]4d75s", "[Kr]4d85s", "[Kr]4d10", "[Kr]4d105s", "[Kr]4d105s2",
+  "[Kr]4d105s25p", "[Kr]4d105s25p2", "[Kr]4d105s25p3", "[Kr]4d105s25p4", "[Kr]4d105s25p5", "[Kr]4d105s25p6", "[Xe]6s", "[Xe]6s2",
+  "[Xe]5d6s2", "[Xe]4f5d6s2", "[Xe]4f36s2", "[Xe]4f46s2", "[Xe]4f56s2", "[Xe]4f66s2", "[Xe]4f76s2", "[Xe]4f75d6s2",
+  "[Xe]4f96s2", "[Xe]4f106s2", "[Xe]4f116s2", "[Xe]4f126s2", "[Xe]4f136s2", "[Xe]4f146s2", "[Xe]4f145d6s2", "[Xe]4f145d26s2",
+  "[Xe]4f145d36s2", "[Xe]4f145d46s2", "[Xe]4f145d56s2", "[Xe]4f145d66s2", "[Xe]4f145d76s2", "[Xe]4f145d96s", "[Xe]4f145d106s", "[Xe]4f145d106s2",
+  "[Xe]4f145d106s26p", "[Xe]4f145d106s26p2", "[Xe]4f145d106s26p3", "[Xe]4f145d106s26p4", "[Xe]4f145d106s26p5", "[Xe]4f145d106s26p6", "[Rn]7s", "[Rn]7s2",
+  "[Rn]6d7s2", "[Rn]6d27s2", "[Rn]5f26d7s2", "[Rn]5f36d7s2", "[Rn]5f46d7s2", "[Rn]5f67s2", "[Rn]5f77s2", "[Rn]5f76d7s2",
+  "[Rn]5f97s2", "[Rn]5f107s2", "[Rn]5f117s2", "[Rn]5f127s2", "[Rn]5f137s2", "[Rn]5f147s2", "[Rn]5f147s27p", "[Rn]5f146d27s2",
+  "[Rn]5f146d37s2", "[Rn]5f146d47s2", "[Rn]5f146d57s2", "[Rn]5f146d67s2", "[Rn]5f146d77s2", "[Rn]5f146d87s2", "[Rn]5f146d97s2", "[Rn]5f146d107s2",
+  "[Rn]5f146d107s27p1", "[Rn]5f146d107s27p2", "[Rn]5f146d107s27p3", "[Rn]5f146d107s27p4", "[Rn]5f146d107s27p5", "[Rn]5f146d107s27p6"
+];
+const shellsBySymbol = new Map();
+for (const element of elementData) {
+  const configuration = electronConfigurations[element.number - 1];
+  const core = configuration.match(/^\[([A-Z][a-z]?)\]/)?.[1];
+  const shells = core ? [...shellsBySymbol.get(core)] : [];
+  for (const [,n,,population] of configuration.matchAll(/([1-7])([spdf])(\d{1,2})?(?=[1-7][spdf]|$)/g)) {
+    const index = Number(n) - 1;
+    shells[index] = (shells[index] ?? 0) + Number(population ?? 1);
+  }
+  element.shells = shells;
+  element.configurationStatus = element.number >= 104 ? 'predicted' : element.number === 103 ? 'inferred' : 'tabulated';
+  shellsBySymbol.set(element.symbol,shells);
+}
+
+function electronPositions(count, firstShell, pairOutermost) {
+  const top = -Math.PI / 2;
+  if (firstShell) return count === 1 ? [top] : [top - .235,top + .235];
+  if (!pairOutermost || count > 8) return Array.from({length:count},(_,i) => top + i * 2 * Math.PI / count);
+  const points = [];
+  for (let i = 0; i < Math.min(4,count); i++) {
+    const centre = top + i * Math.PI / 2;
+    if (count > i + 4) points.push(centre - .11,centre + .11);
+    else points.push(centre);
+  }
+  return points;
+}
+
 const elements = new Map(elementData.map(element => [element.symbol, element]));
 const elementFamilies = {
   alkali:'Alkali metals', alkaline:'Alkaline earth metals', transition:'Transition metals',
@@ -1156,6 +1245,32 @@ function updatePeriodicMasses() {
     tile.setAttribute('aria-label', element.name + ', ' + element.symbol + ', atomic number ' + element.number + ', ' + description);
   }
 }
+function electronDiagram(element) {
+  const label = 'Simplified electron shell model of ' + element.name + ': ' + element.shells.join(', ');
+  const chart = svg('svg',{viewBox:'0 0 220 220',role:'img','aria-label':label});
+  const n = element.shells.length;
+  const mainGroup = element.group === 1 || element.group === 2 || element.group >= 13;
+  chart.append(svg('circle',{cx:110,cy:110,r:15,class:'electron-nucleus'}),
+    svg('text',{x:110,y:110,class:'electron-symbol'},element.symbol));
+  element.shells.forEach((count,index) => {
+    const radius = n === 1 ? 52 : 28 + index * 70 / (n - 1);
+    const outer = index === n - 1;
+    const shell = svg('g',{'data-shell':index + 1});
+    shell.append(svg('circle',{cx:110,cy:110,r:radius,class:'electron-ring'}));
+    const angles = electronPositions(count,index === 0,outer && mainGroup);
+    for (const angle of angles) {
+      shell.append(svg('circle',{
+        cx:110 + radius * Math.cos(angle),cy:110 + radius * Math.sin(angle),r:outer ? 4 : 3,
+        class:outer ? 'electron-outer' : 'electron-inner'
+      }));
+    }
+    chart.append(shell);
+  });
+  const figure = create('figure');
+  figure.className = 'electron-figure';
+  figure.append(chart,create('figcaption','Simplified electron shell model'));
+  return figure;
+}
 function selectElement(element) {
   elementTiles.get(selectedElement.symbol).tile.setAttribute('aria-pressed', 'false');
   selectedElement = element;
@@ -1163,6 +1278,21 @@ function selectElement(element) {
   for (const button of elementMatches.children) {
     button.setAttribute('aria-pressed', String(button.value === element.symbol));
   }
+  const family = elementFamily(element);
+  elementDetail.className = 'element-detail ' + family;
+  const tile = create('div');
+  tile.className = 'element-tile element-focus-tile';
+  const mass = elementMassLabel(element,massMode);
+  const massDescription = element.isotope
+    ? (mass === '—' ? 'No standard atomic weight' : 'QCAA isotope value ' + mass)
+    : 'Relative atomic mass ' + mass;
+  tile.setAttribute('role','group');
+  tile.setAttribute('aria-label','Atomic number ' + element.number + ', symbol ' + element.symbol + ', ' + massDescription);
+  tile.append(create('small',String(element.number)),create('strong',element.symbol),create('small',mass));
+  const info = create('div');
+  info.className = 'element-info';
+  const category = create('p',elementFamilies[family]);
+  category.className = 'element-family';
   const details = create('dl');
   function addDetail(label, value) {
     const item = create('div');
@@ -1171,16 +1301,9 @@ function selectElement(element) {
     item.append(create('dt', label), description);
     details.append(item);
   }
-  addDetail('Atomic number', String(element.number));
-  addDetail('Period', String(element.period));
-  addDetail(element.group ? 'Group' : 'Series', element.group ? String(element.group) : element.period === 6 ? 'Lanthanoids' : 'Actinoids');
-  if (element.group) addDetail('Category', elementFamilies[elementFamily(element)]);
-  if (element.isotope) {
-    addDetail('Standard atomic weight', 'None');
-    if (massMode === 'qcaa') addDetail('QCAA isotope value', element.qcaa);
-  } else {
-    addDetail('Relative atomic mass', elementMassLabel(element, massMode));
-  }
+  if (element.group) addDetail('Group',String(element.group));
+  addDetail('Period',String(element.period));
+  addDetail('Electron arrangement',element.shells.join(', '));
   if (element.charges.length) {
     const ions = math('math');
     element.charges.forEach((charge, index) => {
@@ -1189,7 +1312,14 @@ function selectElement(element) {
     });
     addDetail('Common monatomic ions', ions);
   }
-  elementDetail.replaceChildren(create('h3', element.name + ' · ' + element.symbol), details);
+  info.append(create('h3',element.name),category,details);
+  if (element.configurationStatus !== 'tabulated') {
+    const status = create('p',element.configurationStatus === 'predicted' ?
+      'Predicted ground-state configuration.' : 'Ground-state configuration inferred from theory and ionisation evidence.');
+    status.className = 'configuration-status';
+    info.append(status);
+  }
+  elementDetail.replaceChildren(tile,info,electronDiagram(element));
 }
 function updateElementSearch() {
   const searching = Boolean(elementSearch.value.trim());
@@ -1198,6 +1328,7 @@ function updateElementSearch() {
   elementMatches.hidden = !searching;
   byId('element-scroll').hidden = searching;
   byId('element-legend').hidden = searching;
+  byId('element-layout').dataset.tableVisible = String(!searching);
   elementMatches.replaceChildren();
   elementDetail.hidden = false;
   if (!searching) return;
@@ -1264,6 +1395,12 @@ function renderFormulaMass() {
     (rows.some(row => row.element.isotope) ? ' The calculation uses the listed QCAA isotope values.' : '');
 }
 elementSearch.addEventListener('input', updateElementSearch);
+byId('element-fit').addEventListener('click', event => {
+  const button = event.currentTarget;
+  const fitting = byId('elements-panel').classList.toggle('element-fit');
+  button.setAttribute('aria-pressed',String(fitting));
+  button.textContent = fitting ? 'Normal view' : 'Fit to screen';
+});
 byId('mass-form').addEventListener('submit', event => {
   event.preventDefault();
   renderFormulaMass();
