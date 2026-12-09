@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Classroom · suprlab</title>
+<meta name="description" content="Make graphs from experimental data and practise balancing chemical equations.">
+<style>
+:root{color-scheme:dark;--bg:#151716;--panel:#1d201e;--surface:#232724;--line:#373e38;--ink:#f2f3ed;--muted:#b2beb4;--green:#c9f59a;--cyan:#a5e0f3;--amber:#ffd3a0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,input,select{border:1px solid var(--line);border-radius:.55rem;color:inherit;background:var(--surface);min-height:44px}button{padding:.55rem .85rem;cursor:pointer}button:hover{border-color:var(--green)}:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}input[aria-invalid=true]{border-color:var(--amber)}input,select{padding:.5rem .65rem;width:100%;min-width:0}label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}[hidden]{display:none!important}
+.wrap{width:min(1250px,calc(100% - 3rem));margin-inline:auto}.top{border-bottom:1px solid var(--line)}.top .wrap{display:flex;justify-content:space-between;align-items:center;min-height:66px;gap:1rem}.brand{font-weight:800;font-size:1.2rem;letter-spacing:-.07em}.brand span{color:var(--green)}.top a{font-size:.85rem;color:var(--muted)}
+.hero{padding:2.65rem 0 1.65rem;display:flex;align-items:end;justify-content:space-between;gap:1rem}.hero h1{font-size:clamp(3rem,8vw,6.9rem);letter-spacing:-.035em;line-height:.93;margin:0;font-weight:730}.hero h1 span{color:var(--green)}.hero p{color:var(--muted);margin:.8rem 0 0}.nav{display:flex;gap:.55rem;flex-wrap:wrap;margin-bottom:1.2rem}.nav button{display:flex;gap:.65rem;align-items:center}.nav button[aria-selected=true]{color:#172016;background:var(--green);border-color:var(--green);font-weight:700}.symbol{font-family:ui-monospace,monospace}.board{display:grid;grid-template-columns:minmax(310px,.88fr) minmax(0,1.55fr);gap:1px;border:1px solid var(--line);border-radius:1rem;overflow:hidden;background:var(--line)}.pane{min-width:0;background:var(--panel);padding:clamp(.95rem,2.3vw,1.65rem)}.plot-pane{background:#1a1d1b}.heading{display:flex;align-items:center;justify-content:space-between;gap:.65rem;margin-bottom:1rem}.heading h2,.heading h3{margin:0;font-size:1.2rem;letter-spacing:-.035em}.heading button,.quiet{font-size:.85rem}.muted{color:var(--muted)}.hint{font-size:.85rem;line-height:1.5;margin:.7rem 0;color:var(--muted)}.table-scroll{max-height:20rem;overflow:auto;scrollbar-color:#566457 var(--panel);margin-bottom:.8rem}.data{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}.data th:first-child{width:2.2rem}.data th{font-size:.76rem;font-weight:500;color:var(--muted);vertical-align:bottom}.data th label{font-size:.75rem}.data tbody th{vertical-align:middle}.data input{background:#1a1d1b}.data thead th{position:sticky;top:0;background:var(--panel);z-index:1}.actions{display:flex;gap:.55rem;flex-wrap:wrap}.primary{background:var(--green);border-color:var(--green);color:#162012;font-weight:700}.primary:hover{background:#dbffb5}.plot-controls{display:flex;gap:.8rem;align-items:end;flex-wrap:wrap;margin-bottom:1rem}.plot-controls label{flex:1;min-width:9rem}.plot-frame{border:1px solid var(--line);border-radius:.7rem;background:#151816;padding:.45rem}.plot-frame svg{width:100%;height:auto;display:block;overflow:visible;font-family:system-ui,sans-serif}.plot-frame text{fill:var(--muted);font-size:12px}.plot-frame .axis-label{fill:var(--ink);font-weight:600}.status{min-height:1.5rem;margin:.65rem 0 0;color:var(--muted);font-size:.85rem}.fit{color:var(--green);margin:.7rem 0 0;font-size:1.1rem}.fit math{font-size:1.16em}.chem-example{margin:0 0 .8rem}.chem-form{display:grid;gap:.85rem}.chem-form input{font-family:ui-monospace,monospace}.reaction{display:flex;align-items:center;justify-content:start;overflow:auto;padding:1rem .85rem;background:#151816;border:1px solid var(--line);border-radius:.7rem;min-height:4.7rem;margin-bottom:.9rem}.reaction math{font-size:clamp(1.25rem,3.2vw,2rem);min-width:max-content}.reaction.balanced{color:var(--green)}.atom-table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}.atom-table th,.atom-table td{text-align:center;padding:.64rem .4rem;border-bottom:1px solid var(--line)}.atom-table th:first-child{text-align:left}.atom-table thead th{color:var(--muted);font-size:.78rem}.mismatch{color:var(--amber)}.footer{padding:1rem 0 1.4rem;color:var(--muted);font-size:.8rem}
+@media(max-width:680px){.wrap{width:calc(100% - 1.5rem)}.hero{padding:1.9rem 0 1.25rem}.board{grid-template-columns:1fr}.plot-frame{padding:.25rem}.data th:first-child{width:1.7rem}.plot-controls label{min-width:8rem}}
+button:disabled{opacity:.55;cursor:default}button:disabled:hover{border-color:var(--line)}#counts{overflow:auto}#copy-status:empty{margin:0;min-height:0}
+@media print{:root{color-scheme:light;--bg:white;--panel:white;--surface:white;--line:#aaa;--ink:#111;--muted:#333;--green:#15522d}.top,.nav,.footer,.board>.pane:first-child,.plot-controls{display:none!important}.board{display:block}.plot-pane,.plot-frame,.reaction{background:white}.hero{padding:0 0 1rem}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand">suprlab<span>_</span></div><a href="https://suprlab.net/">suprlab.net</a></div></header>
+<main class="wrap">
+  <div class="hero"><div><h1>Classroom<span>.</span></h1><p>Tools for the science classroom.</p></div></div>
+  <div class="nav" role="tablist" aria-label="Classroom tools">
+    <button type="button" id="graph-tab" role="tab" aria-controls="graph-panel" aria-selected="true"><span class="symbol" aria-hidden="true">∴</span> Graph maker</button>
+    <button type="button" id="chem-tab" role="tab" aria-controls="chem-panel" aria-selected="false" tabindex="-1"><span class="symbol" aria-hidden="true">⇌</span> Equation balancer</button>
+  </div>
+  <section id="graph-panel" role="tabpanel" aria-labelledby="graph-tab" class="board">
+    <div class="pane">
+      <div class="heading"><h2>Data</h2><button type="button" id="ticker">Ticker-timer example</button></div>
+      <div class="table-scroll"><table class="data" aria-label="Plot data"><thead><tr>
+        <th scope="col">Row</th><th scope="col"><label>Column A<input id="column-a" value="Time (s)" maxlength="80"></label></th>
+        <th scope="col"><label>Column B<input id="column-b" value="Velocity (m/s)" maxlength="80"></label></th>
+      </tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="actions"><button type="button" id="add-row">Add row</button><button type="button" id="clear-data" class="quiet">Clear values</button></div>
+      <p class="hint">Paste two columns from a spreadsheet into any cell to fill the grid.</p>
+    </div>
+    <div class="pane plot-pane">
+      <div class="heading"><h2>Plot</h2><button type="button" id="download-graph" disabled>Download SVG</button></div>
+      <div class="plot-controls">
+        <label>Independent variable (x)<select id="x-column"><option value="0">Time (s)</option><option value="1">Velocity (m/s)</option></select></label>
+        <label>Plot type<select id="plot-mode"><option value="scatter">Scatter</option><option value="fit" selected>Scatter + line of best fit</option><option value="join">Join the dots</option></select></label>
+      </div>
+      <div class="plot-frame"><svg id="plot" role="img" aria-label="Data plot"></svg></div>
+      <p class="fit" id="fit-result" hidden></p>
+      <p class="status" id="graph-status" aria-live="polite"></p>
+    </div>
+  </section>
+  <section id="chem-panel" role="tabpanel" aria-labelledby="chem-tab" class="board" hidden>
+    <div class="pane">
+      <div class="heading"><h2>Chemical equation</h2></div>
+      <p class="hint">Type a symbol equation with + between substances and → or -&gt; between the two sides.</p>
+      <form id="chem-form" class="chem-form">
+        <label>Equation<input id="equation" value="Fe + O2 -> Fe2O3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="370"></label>
+        <div class="actions"><button type="submit" class="primary">Balance equation</button><button type="button" id="check-equation">Check my answer</button></div>
+        <label>Example<select id="chem-example"><option value="Fe + O2 -> Fe2O3">Iron oxide formation</option><option value="CH4 + O2 -> CO2 + H2O">Methane combustion</option><option value="Ca(OH)2 + HCl -> CaCl2 + H2O">Neutralisation</option><option value="Al(OH)3 + H2SO4 -> Al2(SO4)3 + H2O">Neutralisation with two bracketed formulas</option></select></label>
+      </form>
+    </div>
+    <div class="pane plot-pane">
+      <div class="heading"><h2>Equation and atom counts</h2></div>
+      <div id="reaction" class="reaction" tabindex="0" aria-label="Entered equation"></div>
+      <div id="balanced-reaction" class="reaction balanced" tabindex="0" aria-label="Balanced equation" hidden></div>
+      <div id="copy-controls" class="actions" hidden><button type="button" id="copy-equation">Copy balanced equation</button></div>
+      <p id="copy-status" class="status" aria-live="polite" hidden></p>
+      <div id="counts"></div><p id="chem-status" class="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <footer class="footer"><a href="https://github.com/slowphase/classroom">Source on GitHub</a></footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const create = (tag, text) => {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  return element;
+};
+const math = (tag, ...children) => {
+  const node = document.createElementNS('http://www.w3.org/1998/Math/MathML', tag);
+  node.append(...children);
+  return node;
+};
+const svg = (tag, attributes, content) => {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (content !== undefined) node.textContent = content;
+  return node;
+};
+const tabs = [byId('graph-tab'), byId('chem-tab')];
+function selectTab(active) {
+  tabs.forEach(tab => {
+    const selected = tab === active;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    byId(tab.getAttribute('aria-controls')).hidden = !selected;
+  });
+  if (active === tabs[0]) drawPlot();
+}
+for (const tab of tabs) {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('keydown', event => {
+    const next = {ArrowLeft: tabs.find(other => other !== tab), ArrowRight: tabs.find(other => other !== tab), Home: tabs[0], End: tabs[1]}[event.key];
+    if (!next) return;
+    event.preventDefault();
+    selectTab(next);
+    next.focus();
+  });
+}
+
+const sample = [['0.0','0.25'],['0.2','0.58'],['0.4','0.96'],['0.6','1.22'],['0.8','1.65'],['1.0','1.91'],['1.2','2.31']];
+const rows = byId('rows');
+const maxRows = 1000;
+const names = [byId('column-a'), byId('column-b')];
+const xColumn = byId('x-column');
+const plot = byId('plot');
+const plotMode = byId('plot-mode');
+const fitResult = byId('fit-result');
+const downloadGraph = byId('download-graph');
+function addRow(values = []) {
+  const index = rows.rows.length + 1;
+  const row = rows.insertRow();
+  const number = create('th', String(index));
+  number.scope = 'row';
+  row.append(number);
+  for (let column = 0; column < 2; column++) {
+    const input = create('input');
+    input.inputMode = 'decimal';
+    input.autocomplete = 'off';
+    input.maxLength = 32;
+    input.setAttribute('aria-label', 'Row ' + index + ', column ' + (column === 0 ? 'A' : 'B'));
+    input.value = values[column] ?? '';
+    row.insertCell().append(input);
+  }
+  byId('add-row').disabled = rows.rows.length >= maxRows;
+  return row.querySelector('input');
+}
+function loadExample() {
+  names[0].value = 'Time (s)';
+  names[1].value = 'Velocity (m/s)';
+  xColumn.value = '0';
+  plotMode.value = 'fit';
+  rows.replaceChildren();
+  for (const point of sample) addRow(point);
+  drawPlot();
+}
+function numberFrom(raw) {
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)) return NaN;
+  const value = Number(raw);
+  return Number.isFinite(value) && Math.abs(value) <= 1e100 && (value === 0 || Math.abs(value) >= 1e-100) ? value : NaN;
+}
+function numberLabel(value) {
+  if (value === 0) return '0';
+  const absolute = Math.abs(value);
+  return absolute >= 100000 || absolute < .001 ? value.toExponential(2) : Number(value.toPrecision(5)).toString();
+}
+function mathNumber(value) {
+  const [coefficient, exponent] = numberLabel(Math.abs(value)).split('e');
+  if (exponent === undefined) return [math('mn', coefficient)];
+  const power = Number(exponent);
+  const exponentNode = power < 0 ? math('mrow', math('mo', '−'), math('mn', String(-power))) : math('mn', String(power));
+  return [math('mn', coefficient), math('mo', '×'), math('msup', math('mn', '10'), exponentNode)];
+}
+function axis(values, count) {
+  let low = Math.min(...values);
+  let high = Math.max(...values);
+  if (low === high) {
+    const pad = Math.abs(low) * .15 || 1;
+    low -= pad;
+    high += pad;
+  }
+  const raw = (high - low) / count;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const step = power * [1, 2, 2.5, 5, 10].find(size => size >= raw / power);
+  const start = Math.floor(low / step + 1e-10);
+  const end = Math.ceil(high / step - 1e-10);
+  return {low:start * step, high:end * step, ticks:Array.from({length:end - start + 1}, (_,i) => (start + i) * step)};
+}
+function regress(points) {
+  if (points.length < 2 || points.every(([x]) => x === points[0][0])) return null;
+  const meanX = points.reduce((sum,[x]) => sum + x, 0) / points.length;
+  const meanY = points.reduce((sum,[,y]) => sum + y, 0) / points.length;
+  const square = points.reduce((sum,[x]) => sum + (x - meanX) ** 2, 0);
+  const cross = points.reduce((sum,[x,y]) => sum + (x - meanX) * (y - meanY), 0);
+  const gradient = cross / square;
+  return {gradient, intercept: meanY - gradient * meanX, meanX, meanY};
+}
+function drawPlot() {
+  const labels = names.map((input,i) => input.value.trim() || 'Column ' + 'AB'[i]);
+  for (let i = 0; i < 2; i++) xColumn.options[i].textContent = labels[i];
+  const xIndex = Number(xColumn.value);
+  const yIndex = 1 - xIndex;
+  const points = [];
+  let skipped = 0;
+  for (const row of rows.rows) {
+    const inputs = [...row.querySelectorAll('input')];
+    const values = inputs.map(input => input.value.trim());
+    const numbers = values.map(numberFrom);
+    inputs.forEach((input,i) => {
+      if (values[i] && !Number.isFinite(numbers[i])) input.setAttribute('aria-invalid','true');
+      else input.removeAttribute('aria-invalid');
+    });
+    if (values.every(value => !value)) continue;
+    if (numbers.every(Number.isFinite)) points.push([numbers[xIndex], numbers[yIndex]]);
+    else skipped++;
+  }
+  const width = Math.max(270, Math.round(plot.clientWidth || 560));
+  const height = Math.max(270, Math.min(405, width * .67));
+  plot.setAttribute('viewBox', [0,0,width,height].join(' '));
+  plot.setAttribute('aria-label', labels[yIndex] + ' against ' + labels[xIndex] + ', ' + points.length + ' plotted points');
+  plot.replaceChildren();
+  fitResult.hidden = true;
+  downloadGraph.disabled = points.length === 0;
+  const status = [points.length + (points.length === 1 ? ' point' : ' points'), 'Dependent variable (y) · ' + labels[yIndex]];
+  if (skipped) status.push(skipped + (skipped === 1 ? ' incomplete or invalid row skipped' : ' incomplete or invalid rows skipped'));
+  if (!points.length) {
+    plot.append(svg('text',{x:width/2,y:height/2,'text-anchor':'middle'},'Enter two values to plot a point'));
+    byId('graph-status').textContent = status.join(' · ');
+    return;
+  }
+  const fit = plotMode.value === 'fit' ? regress(points) : null;
+  const ordered = [...points].sort(([x1],[x2]) => x1 - x2);
+  const firstX = ordered[0][0];
+  const lastX = ordered[ordered.length - 1][0];
+  const yValues = points.map(([,y]) => y);
+  const lineY = x => fit.meanY + fit.gradient * (x - fit.meanX);
+  if (fit) yValues.push(lineY(firstX),lineY(lastX));
+  const xAxis = axis(points.map(([x]) => x), width < 380 ? 4 : 6);
+  const yAxis = axis(yValues, 6);
+  const left = Math.max(54, 32 + Math.max(...yAxis.ticks.map(y => numberLabel(y).length)) * 6);
+  const right = width - 26, top = 18, bottom = height - 58;
+  const px = x => left + (x - xAxis.low) / (xAxis.high - xAxis.low) * (right - left);
+  const py = y => bottom - (y - yAxis.low) / (yAxis.high - yAxis.low) * (bottom - top);
+  for (const x of xAxis.ticks) {
+    plot.append(svg('line',{x1:px(x),y1:top,x2:px(x),y2:bottom,stroke:'#343d36'}));
+    plot.append(svg('text',{x:px(x),y:bottom+19,'text-anchor':'middle'},numberLabel(x)));
+  }
+  for (const y of yAxis.ticks) {
+    plot.append(svg('line',{x1:left,y1:py(y),x2:right,y2:py(y),stroke:'#343d36'}));
+    plot.append(svg('text',{x:left-8,y:py(y)+4,'text-anchor':'end'},numberLabel(y)));
+  }
+  plot.append(svg('path',{d:'M '+left+' '+top+' V '+bottom+' H '+right,fill:'none',stroke:'#819082'}));
+  const axisTitle = (label,x,y,available,rotation) => {
+    const attrs = {x,y,class:'axis-label','text-anchor':'middle'};
+    if (rotation) attrs.transform = 'rotate(-90 '+x+' '+y+')';
+    const limit = Math.floor(available / 7);
+    const text = svg('text',attrs,label.length > limit ? label.slice(0,limit-1)+'…' : label);
+    text.append(svg('title',{},label));
+    return text;
+  };
+  plot.append(axisTitle(labels[xIndex],(left+right)/2,height-11,right-left,false));
+  plot.append(axisTitle(labels[yIndex],14,(top+bottom)/2,bottom-top,true));
+  if (plotMode.value === 'join' && points.length > 1) {
+    plot.append(svg('polyline',{points:ordered.map(([x,y]) => px(x)+','+py(y)).join(' '),fill:'none',stroke:'#a5e0f3','stroke-width':2}));
+  }
+  if (fit) {
+    plot.append(svg('line',{x1:px(firstX),y1:py(lineY(firstX)),x2:px(lastX),y2:py(lineY(lastX)),stroke:'#c9f59a','stroke-width':2,'stroke-dasharray':'6 4'}));
+    const sign = fit.intercept < 0 ? '−' : '+';
+    fitResult.replaceChildren(
+      math('math', math('mi','y'), math('mo','='), ...(fit.gradient < 0 ? [math('mo','−')] : []), ...mathNumber(fit.gradient), math('mi','x'), math('mo', sign), ...mathNumber(fit.intercept)),
+      ' · Gradient ',
+      math('math', ...(fit.gradient < 0 ? [math('mo','−')] : []), ...mathNumber(fit.gradient))
+    );
+    fitResult.hidden = false;
+  } else if (plotMode.value === 'fit') status.push('A fit needs two distinct x values');
+  for (const [x,y] of points) {
+    const dot = svg('circle',{cx:px(x),cy:py(y),r:4.5,fill:'#a5e0f3',stroke:'#151816','stroke-width':1.25});
+    dot.append(svg('title',{},numberLabel(x)+', '+numberLabel(y)));
+    plot.append(dot);
+  }
+  byId('graph-status').textContent = status.join(' · ');
+}
+downloadGraph.addEventListener('click', () => {
+  const exported = plot.cloneNode(true);
+  const [, , width, height] = exported.getAttribute('viewBox').split(' ');
+  exported.removeAttribute('id');
+  exported.setAttribute('width', width);
+  exported.setAttribute('height', height);
+  exported.setAttribute('font-family', 'system-ui, sans-serif');
+  exported.setAttribute('font-size', '12');
+  exported.setAttribute('fill', '#28332c');
+  exported.prepend(svg('rect',{width:'100%',height:'100%',fill:'#ffffff'}));
+  for (const title of exported.querySelectorAll('.axis-label')) {
+    title.setAttribute('font-weight','600');
+    title.setAttribute('fill','#151716');
+  }
+  const colours = new Map([
+    ['#343d36','#dce2dd'], ['#819082','#56645a'], ['#a5e0f3','#176988'],
+    ['#c9f59a','#406529'], ['#151816','#ffffff']
+  ]);
+  for (const mark of exported.querySelectorAll('[stroke],circle')) {
+    for (const attribute of ['stroke','fill']) {
+      const colour = colours.get(mark.getAttribute(attribute));
+      if (colour) mark.setAttribute(attribute,colour);
+    }
+  }
+  const file = new Blob([new XMLSerializer().serializeToString(exported)],{type:'image/svg+xml;charset=utf-8'});
+  const url = URL.createObjectURL(file);
+  const link = create('a');
+  link.href = url;
+  link.download = 'classroom-graph.svg';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+rows.addEventListener('input',drawPlot);
+rows.addEventListener('paste', event => {
+  const input = event.target.closest('input');
+  const raw = event.clipboardData?.getData('text/plain');
+  if (!input || !raw || !/[\t\r\n]/.test(raw.trimEnd())) return;
+  event.preventDefault();
+  const first = input.closest('tr').sectionRowIndex;
+  const startColumn = input.closest('td').cellIndex - 1;
+  const data = raw.trimEnd().split(/\r\n|\n|\r/).slice(0,maxRows-first);
+  while (rows.rows.length < first + data.length) addRow();
+  data.forEach((line,i) => {
+    const fields = [...rows.rows[first+i].querySelectorAll('input')];
+    line.split('\t').slice(0,2-startColumn).forEach((value,j) => { fields[startColumn+j].value = value.trim().slice(0,32); });
+  });
+  drawPlot();
+});
+rows.addEventListener('keydown',event => {
+  if (event.key !== 'Enter' || !event.target.matches('input')) return;
+  event.preventDefault();
+  const row = event.target.closest('tr');
+  const next = row.nextElementSibling;
+  if (next) next.cells[event.target.closest('td').cellIndex].querySelector('input').focus();
+  else if (rows.rows.length < maxRows) addRow().focus();
+});
+for (const input of names) input.addEventListener('input',drawPlot);
+for (const select of [xColumn,plotMode]) select.addEventListener('change',drawPlot);
+byId('ticker').addEventListener('click',loadExample);
+byId('add-row').addEventListener('click',() => { if (rows.rows.length < maxRows) addRow().focus(); });
+byId('clear-data').addEventListener('click',() => { rows.replaceChildren(); for (let i=0;i<6;i++) addRow(); drawPlot(); });
+if ('ResizeObserver' in window) new ResizeObserver(() => { if (!byId('graph-panel').hidden) drawPlot(); }).observe(plot.parentElement);
+
+const elements = new Set(('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og').split(' '));
+const addAtoms = (target, source, multiplier) => {
+  for (const [element,count] of source) target.set(element,(target.get(element) || 0n) + count * multiplier);
+};
+function parseCompound(raw) {
+  const term = raw.trim();
+  const leading = term.match(/^\d+/)?.[0] || '';
+  const coefficient = BigInt(leading || '1');
+  if (!coefficient || coefficient > 999999n) throw Error('Use a whole-number coefficient from 1 to 999,999.');
+  const formula = term.slice(leading.length).trim();
+  const state = formula.match(/\((?:s|l|g|aq)\)$/)?.[0] || '';
+  const body = formula.slice(0,formula.length - state.length);
+  let position = 0;
+  function group(end = '', depth = 0) {
+    if (depth > 10) throw Error('This formula has too many nested brackets.');
+    const parts = [];
+    const atoms = new Map();
+    while (position < body.length && body[position] !== end) {
+      const opening = body[position];
+      let node;
+      if (opening === '(' || opening === '[') {
+        position++;
+        const closing = opening === '(' ? ')' : ']';
+        const inner = group(closing, depth+1);
+        if (body[position] !== closing) throw Error('Check the brackets in ' + formula + '.');
+        position++;
+        node = {opening,closing,children:inner.parts,atoms:inner.atoms};
+      } else {
+        const symbol = body.slice(position).match(/^[A-Z][a-z]?/)?.[0];
+        if (!symbol || !elements.has(symbol)) throw Error('Check the element symbols and capitals in ' + (formula || 'the empty term') + '. Use neutral formulas.');
+        position += symbol.length;
+        node = {symbol,atoms:new Map([[symbol,1n]])};
+      }
+      const digits = body.slice(position).match(/^\d+/)?.[0] || '';
+      position += digits.length;
+      const count = BigInt(digits || '1');
+      if (!count || count > 9999n) throw Error('Use a subscript from 1 to 9,999.');
+      addAtoms(atoms,node.atoms,count);
+      parts.push({...node,count});
+    }
+    if (!parts.length) throw Error('Enter a chemical formula for each substance.');
+    return {parts,atoms};
+  }
+  return {...group(),coefficient,state};
+}
+const subscriptDigits = '₀₁₂₃₄₅₆₇₈₉';
+function parseEquation(raw) {
+  const sides = raw.replace(/[₀-₉]/g, digit => String(subscriptDigits.indexOf(digit))).split(/→|⟶|->|=/);
+  if (sides.length !== 2 || sides.some(side => !side.trim())) throw Error('Enter reactants and products separated by an arrow.');
+  const compounds = sides.map(side => side.split('+'));
+  if (compounds.flat().length > 12) throw Error('Use up to 12 substances in the prototype.');
+  return compounds.map(side => side.map(parseCompound));
+}
+const abs = value => value < 0n ? -value : value;
+function gcd(a,b) {
+  a = abs(a); b = abs(b);
+  while (b) [a,b] = [b,a%b];
+  return a;
+}
+function balanceEquation(sides, symbols) {
+  const compounds = sides.flat();
+  const columns = compounds.length;
+  const matrix = symbols.map(symbol => compounds.map((compound,i) => (compound.atoms.get(symbol) || 0n) * (i < sides[0].length ? 1n : -1n)));
+  const pivots = [];
+  for (let column = 0; column < columns; column++) {
+    const current = pivots.length;
+    const pivot = matrix.findIndex((row,i) => i >= current && row[column] !== 0n);
+    if (pivot < 0) continue;
+    [matrix[current],matrix[pivot]] = [matrix[pivot],matrix[current]];
+    for (let i = current + 1; i < matrix.length; i++) {
+      if (!matrix[i][column]) continue;
+      const updated = matrix[i].map((entry,j) => matrix[current][column] * entry - matrix[i][column] * matrix[current][j]);
+      const divisor = updated.reduce(gcd,0n) || 1n;
+      matrix[i] = updated.map(entry => entry / divisor);
+    }
+    pivots.push(column);
+  }
+  if (columns - pivots.length !== 1) throw Error('These substances do not give a unique balance. Check the reactants and products.');
+  const free = compounds.findIndex((_,i) => !pivots.includes(i));
+  let coefficients = compounds.map((_,i) => i === free ? 1n : 0n);
+  for (let i = pivots.length - 1; i >= 0; i--) {
+    const column = pivots[i];
+    const row = matrix[i];
+    const total = row.reduce((sum,entry,j) => sum + entry * coefficients[j],0n);
+    coefficients = coefficients.map(value => value * row[column]);
+    coefficients[column] = -total;
+    const divisor = coefficients.reduce(gcd,0n) || 1n;
+    coefficients = coefficients.map(value => value / divisor);
+  }
+  if (coefficients[free] < 0n) coefficients = coefficients.map(value => -value);
+  if (coefficients.some(value => value <= 0n)) throw Error('These substances cannot be balanced as written. Check which side each formula belongs on.');
+  return coefficients;
+}
+function countSides(sides, coefficients) {
+  let index = 0;
+  return sides.map(side => {
+    const atoms = new Map();
+    for (const compound of side) addAtoms(atoms,compound.atoms,coefficients[index++]);
+    return atoms;
+  });
+}
+function formulaNodes(parts) {
+  return parts.map(part => {
+    const unit = part.symbol
+      ? math('mi',part.symbol)
+      : math('mrow',math('mo',part.opening),...formulaNodes(part.children),math('mo',part.closing));
+    if (part.symbol) unit.setAttribute('mathvariant','normal');
+    return part.count === 1n ? unit : math('msub',unit,math('mn',String(part.count)));
+  });
+}
+function reactionMath(sides, coefficients) {
+  const expression = math('mrow');
+  let index = 0;
+  sides.forEach((side, sideIndex) => {
+    if (sideIndex) expression.append(math('mo','→'));
+    side.forEach((compound,i) => {
+      if (i) expression.append(math('mo','+'));
+      if (coefficients[index] !== 1n) {
+        const space = math('mspace');
+        space.setAttribute('width','.12em');
+        expression.append(math('mn',String(coefficients[index])),space);
+      }
+      expression.append(...formulaNodes(compound.parts));
+      if (compound.state) expression.append(math('mtext',compound.state));
+      index++;
+    });
+  });
+  return math('math',expression);
+}
+function formulaText(parts) {
+  return parts.map(part => {
+    const unit = part.symbol ?? part.opening + formulaText(part.children) + part.closing;
+    const subscript = part.count === 1n ? '' : String(part.count).replace(/\d/g,digit => subscriptDigits[Number(digit)]);
+    return unit + subscript;
+  }).join('');
+}
+function reactionText(sides, coefficients) {
+  let index = 0;
+  return sides.map(side => side.map(compound => {
+    const coefficient = coefficients[index++];
+    const prefix = coefficient === 1n ? '' : coefficient + ' ';
+    return prefix + formulaText(compound.parts) + compound.state;
+  }).join(' + ')).join(' → ');
+}
+function showCounts(symbols, before, after) {
+  const table = create('table');
+  table.className = 'atom-table';
+  table.setAttribute('aria-label','Atom counts on each side of the equation');
+  const header = table.createTHead().insertRow();
+  const labels = after ? ['Element','Before · left','Before · right','Balanced · left','Balanced · right'] : ['Element','Left','Right'];
+  labels.forEach(label => { const cell = create('th',label); cell.scope = 'col'; header.append(cell); });
+  const body = table.createTBody();
+  for (const symbol of symbols) {
+    const row = body.insertRow();
+    const element = create('th',symbol);
+    element.scope = 'row';
+    row.append(element);
+    const sides = [before,...(after ? [after] : [])];
+    for (const counts of sides) {
+      const pair = counts.map(atoms => atoms.get(symbol) || 0n);
+      pair.forEach(count => {
+        const cell = row.insertCell();
+        cell.textContent = String(count);
+        if (pair[0] !== pair[1]) cell.className = 'mismatch';
+      });
+    }
+  }
+  byId('counts').replaceChildren(table);
+}
+const copyControls = byId('copy-controls');
+const copyStatus = byId('copy-status');
+let balancedText = '';
+function updateEquation(mode = 'preview') {
+  const output = byId('balanced-reaction');
+  const status = byId('chem-status');
+  const field = byId('equation');
+  output.hidden = true;
+  balancedText = '';
+  copyControls.hidden = true;
+  copyStatus.hidden = true;
+  copyStatus.textContent = '';
+  byId('reaction').replaceChildren();
+  byId('counts').replaceChildren();
+  status.textContent = '';
+  field.removeAttribute('aria-invalid');
+  let phase = 'parse';
+  try {
+    if (!field.value.trim() && mode === 'preview') return;
+    const sides = parseEquation(field.value);
+    phase = 'solve';
+    const compounds = sides.flat();
+    const symbols = [...new Set(compounds.flatMap(compound => [...compound.atoms.keys()]))];
+    const original = compounds.map(compound => compound.coefficient);
+    const before = countSides(sides,original);
+    byId('reaction').replaceChildren(reactionMath(sides,original));
+    showCounts(symbols,before);
+    if (mode === 'balance') {
+      const balanced = balanceEquation(sides,symbols);
+      output.replaceChildren(reactionMath(sides,balanced));
+      output.hidden = false;
+      balancedText = reactionText(sides,balanced);
+      copyControls.hidden = false;
+      copyStatus.hidden = false;
+      showCounts(symbols,before,countSides(sides,balanced));
+      status.textContent = 'Balanced using the smallest whole-number coefficients.';
+    } else if (mode === 'check') {
+      const correct = symbols.every(symbol => before[0].get(symbol) === before[1].get(symbol));
+      const smallest = original.reduce(gcd,0n) === 1n;
+      status.textContent = correct ? (smallest ? 'Balanced. The atom counts match.' : 'Balanced. Simplify the coefficients to their smallest whole-number ratio.') : 'The atom counts differ. Check the highlighted elements.';
+    }
+  } catch (error) {
+    if (phase === 'parse' && mode !== 'preview') field.setAttribute('aria-invalid','true');
+    if (mode !== 'preview') status.textContent = error.message;
+  }
+}
+byId('copy-equation').addEventListener('click',async () => {
+  const text = balancedText;
+  if (!text) return;
+  let message;
+  try {
+    await navigator.clipboard.writeText(text);
+    message = 'Balanced equation copied.';
+  } catch {
+    message = 'Clipboard unavailable. Select the displayed equation to copy it manually.';
+  }
+  if (balancedText === text) copyStatus.textContent = message;
+});
+byId('chem-form').addEventListener('submit',event => { event.preventDefault(); updateEquation('balance'); });
+byId('check-equation').addEventListener('click',() => updateEquation('check'));
+byId('equation').addEventListener('input',() => updateEquation());
+byId('chem-example').addEventListener('change',event => { byId('equation').value = event.target.value; updateEquation(); });
+loadExample();
+updateEquation();
+</script>
+</body>
+</html>
