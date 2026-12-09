@@ -6,50 +6,150 @@
 <title>Classroom · suprlab</title>
 <meta name="description" content="Make graphs from experimental data and practise balancing chemical equations.">
 <style>
-:root{color-scheme:dark;--bg:#151716;--panel:#1d201e;--surface:#232724;--line:#373e38;--ink:#f2f3ed;--muted:#b2beb4;--green:#c9f59a;--cyan:#a5e0f3;--amber:#ffd3a0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,input,select{border:1px solid var(--line);border-radius:.55rem;color:inherit;background:var(--surface);min-height:44px}button{padding:.55rem .85rem;cursor:pointer}button:hover{border-color:var(--green)}:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}input[aria-invalid=true]{border-color:var(--amber)}input,select{padding:.5rem .65rem;width:100%;min-width:0}label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}[hidden]{display:none!important}
-.wrap{width:min(1250px,calc(100% - 3rem));margin-inline:auto}.top{border-bottom:1px solid var(--line)}.top .wrap{display:flex;justify-content:space-between;align-items:center;min-height:66px;gap:1rem}.brand{font-weight:800;font-size:1.2rem;letter-spacing:-.07em}.brand span{color:var(--green)}.top a{font-size:.85rem;color:var(--muted)}
-.hero{padding:2.65rem 0 1.65rem;display:flex;align-items:end;justify-content:space-between;gap:1rem}.hero h1{font-size:clamp(3rem,8vw,6.9rem);letter-spacing:-.035em;line-height:.93;margin:0;font-weight:730}.hero h1 span{color:var(--green)}.hero p{color:var(--muted);margin:.8rem 0 0}.nav{display:flex;gap:.55rem;flex-wrap:wrap;margin-bottom:1.2rem}.nav button{display:flex;gap:.65rem;align-items:center}.nav button[aria-selected=true]{color:#172016;background:var(--green);border-color:var(--green);font-weight:700}.symbol{font-family:ui-monospace,monospace}.board{display:grid;grid-template-columns:minmax(310px,.88fr) minmax(0,1.55fr);gap:1px;border:1px solid var(--line);border-radius:1rem;overflow:hidden;background:var(--line)}.pane{min-width:0;background:var(--panel);padding:clamp(.95rem,2.3vw,1.65rem)}.plot-pane{background:#1a1d1b}.heading{display:flex;align-items:center;justify-content:space-between;gap:.65rem;margin-bottom:1rem}.heading h2,.heading h3{margin:0;font-size:1.2rem;letter-spacing:-.035em}.heading button,.quiet{font-size:.85rem}.muted{color:var(--muted)}.hint{font-size:.85rem;line-height:1.5;margin:.7rem 0;color:var(--muted)}.table-scroll{max-height:20rem;overflow:auto;scrollbar-color:#566457 var(--panel);margin-bottom:.8rem}.data{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}.data th:first-child{width:2.2rem}.data th{font-size:.76rem;font-weight:500;color:var(--muted);vertical-align:bottom}.data th label{font-size:.75rem}.data tbody th{vertical-align:middle}.data input{background:#1a1d1b}.data thead th{position:sticky;top:0;background:var(--panel);z-index:1}.actions{display:flex;gap:.55rem;flex-wrap:wrap}.primary{background:var(--green);border-color:var(--green);color:#162012;font-weight:700}.primary:hover{background:#dbffb5}.plot-controls{display:flex;gap:.8rem;align-items:end;flex-wrap:wrap;margin-bottom:1rem}.plot-controls label{flex:1;min-width:9rem}.plot-frame{border:1px solid var(--line);border-radius:.7rem;background:#151816;padding:.45rem}.plot-frame svg{width:100%;height:auto;display:block;overflow:visible;font-family:system-ui,sans-serif}.plot-frame text{fill:var(--muted);font-size:12px}.plot-frame .axis-label{fill:var(--ink);font-weight:600}.status{min-height:1.5rem;margin:.65rem 0 0;color:var(--muted);font-size:.85rem}.fit{color:var(--green);margin:.7rem 0 0;font-size:1.1rem}.fit math{font-size:1.16em}.chem-example{margin:0 0 .8rem}.chem-form{display:grid;gap:.85rem}.chem-form input{font-family:ui-monospace,monospace}.reaction{display:flex;align-items:center;justify-content:start;overflow:auto;padding:1rem .85rem;background:#151816;border:1px solid var(--line);border-radius:.7rem;min-height:4.7rem;margin-bottom:.9rem}.reaction math{font-size:clamp(1.25rem,3.2vw,2rem);min-width:max-content}.reaction.balanced{color:var(--green)}.atom-table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}.atom-table th,.atom-table td{text-align:center;padding:.64rem .4rem;border-bottom:1px solid var(--line)}.atom-table th:first-child{text-align:left}.atom-table thead th{color:var(--muted);font-size:.78rem}.mismatch{color:var(--amber)}.footer{padding:1rem 0 1.4rem;color:var(--muted);font-size:.8rem}
-@media(max-width:680px){.wrap{width:calc(100% - 1.5rem)}.hero{padding:1.9rem 0 1.25rem}.board{grid-template-columns:1fr}.plot-frame{padding:.25rem}.data th:first-child{width:1.7rem}.plot-controls label{min-width:8rem}}
-button:disabled{opacity:.55;cursor:default}button:disabled:hover{border-color:var(--line)}#counts{overflow:auto}#copy-status:empty{margin:0;min-height:0}
-.element-board{border:1px solid var(--line);border-radius:1rem;background:var(--panel);overflow:hidden}
-.element-controls{display:flex;align-items:end;flex-wrap:wrap;gap:.85rem;margin-bottom:1rem}
+:root{
+  color-scheme:dark;--bg:#0D1521;--panel:#182536;--line:#29394C;--accent:#71C9F8;
+  --ink:#ECF2FA;--muted:#98ADC3;--lavender:#A9A0F4;--teal:#6BCEB1;--amber:#F1BE80;--rose:#DF91B4;
+  --surface:color-mix(in srgb,var(--bg) 45%,var(--panel));--accent-hover:color-mix(in srgb,var(--accent) 78%,var(--ink));
+  --graph-grid:var(--line);--graph-axis:var(--muted);--graph-data:var(--accent);--graph-fit:var(--teal);
+  --graph-bg:var(--bg);font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+.wrap{width:min(1320px,calc(100% - 3rem));margin-inline:auto}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:.2em}
+button,input,select{font:inherit;color:inherit;min-height:44px;border:1px solid color-mix(in srgb,var(--muted) 54%,var(--line));border-radius:.45rem;background:var(--surface)}
+input::placeholder{color:var(--muted);opacity:1}
+button{padding:.55rem .85rem;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.55;cursor:default}
+button:disabled:hover{border-color:var(--line)}
+input,select{padding:.5rem .65rem;width:100%;min-width:0}
+input[aria-invalid=true]{border-color:var(--amber)}
+label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.top{border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;min-height:56px;gap:1rem}
+.brand{font-weight:800;font-size:1.2rem;letter-spacing:-.055em}
+.brand span,.hero h1 span{color:var(--accent)}
+.top .external,.footer{color:var(--muted);font-size:.8rem}
+.hero{padding:clamp(2rem,6vw,5rem) 0 1.6rem}
+.hero h1{font-size:clamp(3rem,8vw,6.9rem);letter-spacing:-.035em;line-height:.98;margin:0;font-weight:730}
+.hero p{color:var(--muted);font-size:clamp(1.05rem,2vw,1.32rem);margin:.7rem 0 0}
+.tool-search{max-width:30rem;margin-bottom:1.8rem}
+.tool-group{margin-bottom:1.65rem}
+.tool-group h2{font-size:.93rem;font-weight:650;color:var(--muted);margin:0 0 .65rem}
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.7rem}
+.tool-tile{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.85rem;min-height:6rem;background:var(--panel);border:1px solid var(--line);border-radius:.5rem;padding:1rem;font-size:1rem}
+.tool-tile:hover{border-color:var(--accent);text-decoration:none;background:color-mix(in srgb,var(--panel) 91%,var(--accent))}
+.tool-tile strong,.tool-tile small{display:block}
+.tool-tile small{font-size:.83rem;color:var(--muted);margin-top:.3rem}
+.tool-icon{color:var(--accent);font-size:1.27rem;line-height:1;display:grid;place-items:center;width:2.1rem;height:2.1rem;background:var(--surface);border-radius:.35rem}
+.tool-heading{padding:1.05rem 0 1rem;border-bottom:1px solid var(--line)}
+.tool-heading a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-size:.86rem}
+.tool-heading h1{font-size:clamp(1.65rem,4vw,2.4rem);letter-spacing:-.04em;margin:.14rem 0 0;line-height:1.06}
+.board{display:grid;grid-template-columns:minmax(280px,.88fr) minmax(0,1.55fr);gap:1px;background:var(--line)}
+.pane{min-width:0;background:var(--panel);padding:clamp(.95rem,2.3vw,1.65rem)}
+.plot-pane{background:var(--surface)}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:.65rem;margin-bottom:1rem}
+.heading h2,.heading h3{margin:0;font-size:1.16rem;letter-spacing:-.025em}
+.heading button,.quiet{font-size:.85rem}
+.muted,.hint,.status{color:var(--muted)}
+.hint,.status{font-size:.85rem;line-height:1.5;margin:.65rem 0 0}
+.status:empty{display:none}
+.table-scroll{max-height:20rem;overflow:auto;scrollbar-color:var(--muted) var(--surface);margin-bottom:.8rem}
+.data{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.data th:first-child{width:2.2rem}
+.data th{font-size:.76rem;font-weight:500;color:var(--muted);vertical-align:bottom}
+.data th label{font-size:.75rem}
+.data tbody th{vertical-align:middle}
+.data thead th{position:sticky;top:0;background:var(--panel);z-index:1}
+.actions{display:flex;gap:.55rem;flex-wrap:wrap}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+.primary:hover{background:var(--accent-hover)}
+.plot-controls{display:flex;gap:.8rem;align-items:end;flex-wrap:wrap;margin-bottom:1rem}
+.plot-controls label{flex:1;min-width:8rem}
+.plot-frame{background:var(--graph-bg);padding:.45rem}
+.plot-frame svg{width:100%;height:auto;display:block;overflow:visible;font-family:system-ui,sans-serif}
+.plot-frame text{fill:var(--muted);font-size:12px}
+.plot-frame .axis-label{fill:var(--ink);font-weight:600}
+.fit{color:var(--teal);margin:.7rem 0 0;font-size:1.1rem}
+.fit math{font-size:1.16em}
+.chem-form{display:grid;gap:.85rem}
+.chem-form input{font-family:ui-monospace,monospace}
+#chem-panel .hint{margin:0 0 .85rem}
+.reaction{display:flex;align-items:center;overflow:auto;padding:.8rem .15rem;border-bottom:1px solid var(--line);min-height:3.4rem;margin-bottom:.6rem}
+.reaction math{font-size:clamp(1.25rem,3.2vw,2rem);min-width:max-content}
+.reaction.balanced{color:var(--accent)}
+.atom-table{border-collapse:collapse;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums}
+.atom-table th,.atom-table td{text-align:center;padding:.6rem .35rem;border-bottom:1px solid var(--line)}
+.atom-table th:first-child{text-align:left}
+.atom-table thead th{color:var(--muted);font-size:.76rem}
+.mismatch{color:var(--amber)}
+#counts,.mass-table-scroll,.mass-working{overflow:auto}
+.footer{padding:1.1rem 0 1.4rem}
+.element-controls{display:flex;align-items:end;flex-wrap:wrap;gap:.85rem;margin-bottom:.8rem}
 .element-controls label:first-child{flex:1 1 12rem;max-width:22rem}
-.element-scroll{overflow:auto;padding:.25rem .25rem .65rem;margin-inline:-.25rem}
-.element-grid{display:grid;grid-template-columns:1.45rem repeat(18,minmax(2.75rem,1fr));gap:3px;min-width:55rem;align-items:stretch}
+.element-scroll{overflow:auto;padding:.3rem .3rem .7rem;margin-inline:-.3rem;scrollbar-color:var(--muted) var(--surface)}
+.element-grid{display:grid;grid-template-columns:1.4rem repeat(18,minmax(2.75rem,1fr));gap:3px;min-width:55rem;align-items:stretch}
 .element-axis,.series-label,.series-marker{align-self:center;color:var(--muted);font-size:.72rem;text-align:center}
 .series-label{text-align:left;padding-left:.3rem}
-.element-tile{display:grid;justify-items:center;gap:.12rem;min-height:3.5rem;padding:.3rem .15rem;line-height:1.1;font-variant-numeric:tabular-nums}
-.element-tile small{font-size:.67rem;color:var(--muted)}
-.element-tile strong{font-size:1.05rem}
-.element-tile[aria-pressed=true]{border-color:var(--green);background:#283829;color:var(--green)}
+.element-tile{display:grid;justify-items:center;gap:.12rem;min-height:3.45rem;padding:.3rem .15rem;line-height:1.1;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--family) 12%,var(--bg));border-color:color-mix(in srgb,var(--family) 40%,var(--line))}
+.element-tile small{font-size:.69rem;color:var(--ink)}
+.element-tile strong{font-size:1.06rem;color:var(--family)}
+.element-tile:hover{border-color:var(--family)}
+.element-tile[aria-pressed=true]{border-color:var(--ink);outline:1px solid var(--ink);z-index:1}
+.element-tile:focus-visible{outline:2px solid var(--accent);z-index:2}
+.alkali{--family:var(--rose)}.alkaline{--family:var(--amber)}.transition{--family:var(--accent)}
+.post-transition{--family:#9FB7FF}.metalloid{--family:var(--teal)}.nonmetal{--family:#CFDB89}
+.halogen{--family:#FDA38F}.noble{--family:var(--lavender)}.lanthanoid{--family:#8ADDDD}.actinoid{--family:#D6ACEB}
+.element-legend{display:flex;flex-wrap:wrap;gap:.4rem 1rem;list-style:none;margin:.55rem 0 0;padding:0;color:var(--muted);font-size:.76rem}
+.element-legend li{display:flex;align-items:center;gap:.35rem}
+.element-legend li::before{content:"";width:.58rem;height:.58rem;background:var(--family);display:inline-block;border-radius:.12rem}
 .element-search-results{display:flex;flex-wrap:wrap;gap:.4rem;margin-block:.65rem}
-.element-detail{display:flex;flex-wrap:wrap;gap:.65rem 1.3rem;background:#151816;border:1px solid var(--line);border-radius:.7rem;padding:.75rem .9rem;margin:.75rem 0}
-.element-detail h3{margin:0;font-size:1.1rem;align-self:center}
-.element-detail dl,.mass-totals{display:flex;flex-wrap:wrap;gap:.7rem 1.3rem;margin:0}
+.element-search-results [aria-pressed=true]{border-color:var(--accent)}
+.element-detail{display:flex;flex-wrap:wrap;gap:.5rem 1.15rem;border-bottom:1px solid var(--line);padding:.55rem 0 .7rem;margin:.3rem 0 .65rem}
+.element-detail h3{margin:0;font-size:1.12rem;align-self:center}
+.element-detail dl,.mass-totals{display:flex;flex-wrap:wrap;gap:.55rem 1rem;margin:0}
 .element-detail dt,.mass-totals dt{color:var(--muted);font-size:.78rem}
-.element-detail dd,.mass-totals dd{margin:.15rem 0 0;font-variant-numeric:tabular-nums}
+.element-detail dd,.mass-totals dd{margin:.12rem 0 0;font-variant-numeric:tabular-nums}
 .mass-totals{margin-top:1.1rem}
-.mass-totals dd{font-size:1.25rem;font-weight:700;color:var(--green)}
-.mass-table-scroll,.mass-working{overflow:auto}
-.mass-working{margin:.85rem 0 0;padding:.45rem .15rem}
+.mass-totals dd{font-size:1.44rem;font-weight:700;color:var(--accent)}
+.mass-working{margin:.75rem 0 0;padding:.4rem .15rem}
 .mass-working math{min-width:max-content}
 .source-link{text-decoration:underline;text-underline-offset:.15em}
-@media(max-width:680px){.element-controls label{flex:1 1 12rem;max-width:none}.element-detail{display:grid}.mass-totals dd{font-size:1.1rem}}
-@media print{:root{color-scheme:light;--bg:white;--panel:white;--surface:white;--line:#aaa;--ink:#111;--muted:#333;--green:#15522d}.top,.nav,.footer,.board>.pane:first-child,.plot-controls{display:none!important}.board{display:block}.plot-pane,.plot-frame,.reaction{background:white}.hero{padding:0 0 1rem}}
+@media(max-width:720px){.board{grid-template-columns:1fr}.wrap{width:calc(100% - 1.5rem)}.data th:first-child{width:1.7rem}.element-controls label{flex:1 1 12rem;max-width:none}.element-detail{display:grid}}
+@media print{:root{color-scheme:light;--bg:white;--panel:white;--surface:white;--line:#aaa;--ink:#111;--muted:#454f5b;--accent:#134d70;--teal:#15594a}.top,.footer,.tool-heading a,.board>.pane:first-child,.plot-controls{display:none!important}.board{display:block}.element-scroll{overflow:visible}}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><div class="brand">suprlab<span>_</span></div><a href="https://suprlab.net/">suprlab.net</a></div></header>
+<header class="top"><div class="wrap"><div class="brand">suprlab<span>_</span></div><a class="external" href="https://suprlab.net/">suprlab.net</a></div></header>
 <main class="wrap">
-  <div class="hero"><div><h1>Classroom<span>.</span></h1><p>Tools for the science classroom.</p></div></div>
-  <div class="nav" role="tablist" aria-label="Classroom tools">
-    <button type="button" id="graph-tab" role="tab" aria-controls="graph-panel" aria-selected="true"><span class="symbol" aria-hidden="true">∴</span> Graph maker</button>
-    <button type="button" id="chem-tab" role="tab" aria-controls="chem-panel" aria-selected="false" tabindex="-1"><span class="symbol" aria-hidden="true">⇌</span> Equation balancer</button>
-    <button type="button" id="elements-tab" role="tab" aria-controls="elements-panel" aria-selected="false" tabindex="-1">Periodic table</button>
-    <button type="button" id="mass-tab" role="tab" aria-controls="mass-panel" aria-selected="false" tabindex="-1">Formula mass</button>
-  </div>
-  <section id="graph-panel" role="tabpanel" aria-labelledby="graph-tab" class="board">
+  <section id="toolkit-home" aria-labelledby="home-title">
+    <div class="hero"><h1 id="home-title" tabindex="-1">Classroom<span>.</span></h1><p>The science toolkit.</p></div>
+    <label class="tool-search">Find a tool<input id="tool-search" type="search" placeholder="Search tools" autocomplete="off"></label>
+    <p id="tool-search-empty" class="status" role="status" hidden>No tools match your search.</p>
+    <section class="tool-group">
+      <h2>Data &amp; measurement</h2>
+      <div class="tool-grid">
+        <a class="tool-tile" href="#graph-maker" data-panel="graph-panel"><span class="tool-icon" aria-hidden="true">∴</span><span><strong>Graph maker</strong><small>Plot experimental data and add a line of best fit.</small></span></a>
+      </div>
+    </section>
+    <section class="tool-group">
+      <h2>Chemistry</h2>
+      <div class="tool-grid">
+        <a class="tool-tile" href="#equation-balancer" data-panel="chem-panel"><span class="tool-icon" aria-hidden="true">⇌</span><span><strong>Equation balancer</strong><small>Balance reactions and check atom counts.</small></span></a>
+        <a class="tool-tile" href="#periodic-table" data-panel="elements-panel"><span class="tool-icon" aria-hidden="true">▦</span><span><strong>Periodic table</strong><small>Find elements, masses and common ions.</small></span></a>
+        <a class="tool-tile" href="#formula-mass" data-panel="mass-panel"><span class="tool-icon" aria-hidden="true">Σ</span><span><strong>Formula mass</strong><small>Calculate relative formula mass and molar mass.</small></span></a>
+      </div>
+    </section>
+  </section>
+  <header id="tool-heading" class="tool-heading" hidden>
+    <a href="#home">‹ All tools</a>
+    <h1 id="tool-title" tabindex="-1"></h1>
+  </header>
+  <section id="graph-panel" aria-label="Graph maker" class="board" hidden>
     <div class="pane">
       <div class="heading"><h2>Data</h2><button type="button" id="ticker">Ticker-timer example</button></div>
       <div class="table-scroll"><table class="data" aria-label="Plot data"><thead><tr>
@@ -70,7 +170,7 @@ button:disabled{opacity:.55;cursor:default}button:disabled:hover{border-color:va
       <p class="status" id="graph-status" aria-live="polite"></p>
     </div>
   </section>
-  <section id="chem-panel" role="tabpanel" aria-labelledby="chem-tab" class="board" hidden>
+  <section id="chem-panel" aria-label="Equation balancer" class="board" hidden>
     <div class="pane">
       <div class="heading"><h2>Chemical equation</h2></div>
       <p class="hint">Type a symbol equation with + between substances and → or -&gt; between the two sides.</p>
@@ -89,7 +189,7 @@ button:disabled{opacity:.55;cursor:default}button:disabled:hover{border-color:va
       <div id="counts"></div><p id="chem-status" class="status" aria-live="polite"></p>
     </div>
   </section>
-  <section id="elements-panel" role="tabpanel" aria-labelledby="elements-tab" class="element-board" hidden>
+  <section id="elements-panel" aria-label="Periodic table" class="element-board" hidden>
     <div class="pane">
       <div class="heading"><h2>Periodic table</h2></div>
       <div class="element-controls">
@@ -102,10 +202,11 @@ button:disabled{opacity:.55;cursor:default}button:disabled:hover{border-color:va
       <div id="element-scroll" class="element-scroll" tabindex="0" role="region" aria-label="Periodic table, scroll horizontally to see all groups">
         <div id="element-grid" class="element-grid"></div>
       </div>
+      <ul id="element-legend" class="element-legend" aria-label="Element categories"></ul>
       <p class="hint">School mode rounds to the nearest whole number (halves round up), with Cl at 35.5 and Cu at 63.5. A dash indicates no standard atomic weight. QCAA precision shows representative isotope values in parentheses where applicable. <a class="source-link" href="https://www.qcaa.qld.edu.au/downloads/senior-qce/sciences/snr_chemistry_25_formula_data_book.pdf#page=7">QCAA formula and data book</a></p>
     </div>
   </section>
-  <section id="mass-panel" role="tabpanel" aria-labelledby="mass-tab" class="board" hidden>
+  <section id="mass-panel" aria-label="Formula mass" class="board" hidden>
     <div class="pane">
       <div class="heading"><h2>Formula mass</h2></div>
       <form id="mass-form" class="chem-form">
@@ -150,32 +251,31 @@ const svg = (tag, attributes, content) => {
   if (content !== undefined) node.textContent = content;
   return node;
 };
-const tabs = [...document.querySelectorAll('[role="tab"]')];
-function selectTab(active) {
-  tabs.forEach(tab => {
-    const selected = tab === active;
-    tab.setAttribute('aria-selected', String(selected));
-    tab.tabIndex = selected ? 0 : -1;
-    byId(tab.getAttribute('aria-controls')).hidden = !selected;
-  });
-  if (active === tabs[0]) drawPlot();
+const toolLinks = [...document.querySelectorAll('[data-panel]')];
+const routes = new Map(toolLinks.map(link => [link.hash, link]));
+const toolSearch = byId('tool-search');
+function showRoute(focusHeading = false) {
+  const link = routes.get(location.hash);
+  byId('toolkit-home').hidden = Boolean(link);
+  byId('tool-heading').hidden = !link;
+  for (const tool of toolLinks) byId(tool.dataset.panel).hidden = tool !== link;
+  const title = byId('tool-title');
+  if (link) title.textContent = link.querySelector('strong').textContent;
+  document.title = link ? title.textContent + ' · Classroom' : 'Classroom · suprlab';
+  if (link?.dataset.panel === 'graph-panel') drawPlot();
+  if (focusHeading) (link ? title : byId('home-title')).focus();
 }
-for (const tab of tabs) {
-  tab.addEventListener('click', () => selectTab(tab));
-  tab.addEventListener('keydown', event => {
-    const index = tabs.indexOf(tab);
-    const next = {
-      ArrowLeft: tabs[(index - 1 + tabs.length) % tabs.length],
-      ArrowRight: tabs[(index + 1) % tabs.length],
-      Home: tabs[0],
-      End: tabs[tabs.length - 1]
-    }[event.key];
-    if (!next) return;
-    event.preventDefault();
-    selectTab(next);
-    next.focus();
-  });
-}
+window.addEventListener('hashchange', () => showRoute(true));
+toolSearch.addEventListener('input', () => {
+  const query = toolSearch.value.trim().toLowerCase();
+  for (const group of document.querySelectorAll('.tool-group')) {
+    const category = group.querySelector('h2').textContent.toLowerCase();
+    const links = [...group.querySelectorAll('[data-panel]')];
+    for (const link of links) link.hidden = !((category + ' ' + link.textContent).toLowerCase().includes(query));
+    group.hidden = links.every(link => link.hidden);
+  }
+  byId('tool-search-empty').hidden = toolLinks.some(link => !link.hidden);
+});
 
 const sample = [['0.0','0.25'],['0.2','0.58'],['0.4','0.96'],['0.6','1.22'],['0.8','1.65'],['1.0','1.91'],['1.2','2.31']];
 const rows = byId('rows');
@@ -301,14 +401,14 @@ function drawPlot() {
   const px = x => left + (x - xAxis.low) / (xAxis.high - xAxis.low) * (right - left);
   const py = y => bottom - (y - yAxis.low) / (yAxis.high - yAxis.low) * (bottom - top);
   for (const x of xAxis.ticks) {
-    plot.append(svg('line',{x1:px(x),y1:top,x2:px(x),y2:bottom,stroke:'#343d36'}));
+    plot.append(svg('line',{x1:px(x),y1:top,x2:px(x),y2:bottom,stroke:'var(--graph-grid)'}));
     plot.append(svg('text',{x:px(x),y:bottom+19,'text-anchor':'middle'},numberLabel(x)));
   }
   for (const y of yAxis.ticks) {
-    plot.append(svg('line',{x1:left,y1:py(y),x2:right,y2:py(y),stroke:'#343d36'}));
+    plot.append(svg('line',{x1:left,y1:py(y),x2:right,y2:py(y),stroke:'var(--graph-grid)'}));
     plot.append(svg('text',{x:left-8,y:py(y)+4,'text-anchor':'end'},numberLabel(y)));
   }
-  plot.append(svg('path',{d:'M '+left+' '+top+' V '+bottom+' H '+right,fill:'none',stroke:'#819082'}));
+  plot.append(svg('path',{d:'M '+left+' '+top+' V '+bottom+' H '+right,fill:'none',stroke:'var(--graph-axis)'}));
   const axisTitle = (label,x,y,available,rotation) => {
     const attrs = {x,y,class:'axis-label','text-anchor':'middle'};
     if (rotation) attrs.transform = 'rotate(-90 '+x+' '+y+')';
@@ -320,10 +420,10 @@ function drawPlot() {
   plot.append(axisTitle(labels[xIndex],(left+right)/2,height-11,right-left,false));
   plot.append(axisTitle(labels[yIndex],14,(top+bottom)/2,bottom-top,true));
   if (plotMode.value === 'join' && points.length > 1) {
-    plot.append(svg('polyline',{points:ordered.map(([x,y]) => px(x)+','+py(y)).join(' '),fill:'none',stroke:'#a5e0f3','stroke-width':2}));
+    plot.append(svg('polyline',{points:ordered.map(([x,y]) => px(x)+','+py(y)).join(' '),fill:'none',stroke:'var(--graph-data)','stroke-width':2}));
   }
   if (fit) {
-    plot.append(svg('line',{x1:px(firstX),y1:py(lineY(firstX)),x2:px(lastX),y2:py(lineY(lastX)),stroke:'#c9f59a','stroke-width':2,'stroke-dasharray':'6 4'}));
+    plot.append(svg('line',{x1:px(firstX),y1:py(lineY(firstX)),x2:px(lastX),y2:py(lineY(lastX)),stroke:'var(--graph-fit)','stroke-width':2,'stroke-dasharray':'6 4'}));
     const sign = fit.intercept < 0 ? '−' : '+';
     fitResult.replaceChildren(
       math('math', math('mi','y'), math('mo','='), ...(fit.gradient < 0 ? [math('mo','−')] : []), ...mathNumber(fit.gradient), math('mi','x'), math('mo', sign), ...mathNumber(fit.intercept)),
@@ -333,7 +433,7 @@ function drawPlot() {
     fitResult.hidden = false;
   } else if (plotMode.value === 'fit') status.push('A fit needs two distinct x values');
   for (const [x,y] of points) {
-    const dot = svg('circle',{cx:px(x),cy:py(y),r:4.5,fill:'#a5e0f3',stroke:'#151816','stroke-width':1.25});
+    const dot = svg('circle',{cx:px(x),cy:py(y),r:4.5,fill:'var(--graph-data)',stroke:'var(--graph-bg)','stroke-width':1.25});
     dot.append(svg('title',{},numberLabel(x)+', '+numberLabel(y)));
     plot.append(dot);
   }
@@ -347,15 +447,15 @@ downloadGraph.addEventListener('click', () => {
   exported.setAttribute('height', height);
   exported.setAttribute('font-family', 'system-ui, sans-serif');
   exported.setAttribute('font-size', '12');
-  exported.setAttribute('fill', '#28332c');
+  exported.setAttribute('fill', '#29394c');
   exported.prepend(svg('rect',{width:'100%',height:'100%',fill:'#ffffff'}));
   for (const title of exported.querySelectorAll('.axis-label')) {
     title.setAttribute('font-weight','600');
-    title.setAttribute('fill','#151716');
+    title.setAttribute('fill','#0d1521');
   }
   const colours = new Map([
-    ['#343d36','#dce2dd'], ['#819082','#56645a'], ['#a5e0f3','#176988'],
-    ['#c9f59a','#406529'], ['#151816','#ffffff']
+    ['var(--graph-grid)','#d8e1eb'], ['var(--graph-axis)','#4e6177'], ['var(--graph-data)','#176988'],
+    ['var(--graph-fit)','#167160'], ['var(--graph-bg)','#ffffff']
   ]);
   for (const mark of exported.querySelectorAll('[stroke],circle')) {
     for (const attribute of ['stroke','fill']) {
@@ -530,6 +630,27 @@ const elementData = [
   isotope: qcaa.startsWith('(')
 }));
 const elements = new Map(elementData.map(element => [element.symbol, element]));
+const elementFamilies = {
+  alkali:'Alkali metals', alkaline:'Alkaline earth metals', transition:'Transition metals',
+  'post-transition':'Post-transition metals', metalloid:'Metalloids', nonmetal:'Other non-metals',
+  halogen:'Halogens', noble:'Noble gases', lanthanoid:'Lanthanoids', actinoid:'Actinoids'
+};
+// Classroom grouping: B, Si, Ge, As, Sb and Te form the metalloid staircase.
+// Po is post-transition and At is a halogen. For superheavy elements the
+// family follows the periodic-table position, including group 18 for Og.
+const metalloids = new Set(['B','Si','Ge','As','Sb','Te']);
+const otherNonmetals = new Set(['H','C','N','O','P','S','Se']);
+function elementFamily({symbol, group, period}) {
+  if (group === 0) return period === 6 ? 'lanthanoid' : 'actinoid';
+  if (otherNonmetals.has(symbol)) return 'nonmetal';
+  if (metalloids.has(symbol)) return 'metalloid';
+  if (group === 1) return 'alkali';
+  if (group === 2) return 'alkaline';
+  if (group <= 12) return 'transition';
+  if (group === 17) return 'halogen';
+  if (group === 18) return 'noble';
+  return 'post-transition';
+}
 const schoolExceptions = new Map([['Cl', 3550n], ['Cu', 6350n]]);
 function massHundredths(element, mode) {
   if (mode === 'school' && element.isotope) return null;
@@ -825,6 +946,11 @@ function addGridLabel(label, column, row, className) {
   elementGrid.append(item);
 }
 function buildPeriodicTable() {
+  for (const [family, name] of Object.entries(elementFamilies)) {
+    const key = create('li', name);
+    key.className = family;
+    byId('element-legend').append(key);
+  }
   for (let group = 1; group <= 18; group++) addGridLabel(group, group + 1, 1, 'element-axis');
   for (let period = 1; period <= 7; period++) addGridLabel(period, 1, period + 1, 'element-axis');
   addGridLabel('57–71', 4, 7, 'series-marker');
@@ -834,7 +960,7 @@ function buildPeriodicTable() {
   for (const element of elementData) {
     const tile = create('button');
     tile.type = 'button';
-    tile.className = 'element-tile';
+    tile.className = 'element-tile ' + elementFamily(element);
     tile.style.gridColumn = element.group ? element.group + 1 : element.number - (element.period === 6 ? 57 : 89) + 5;
     tile.style.gridRow = element.group ? element.period + 1 : element.period + 4;
     tile.setAttribute('aria-controls', 'element-detail');
@@ -876,6 +1002,7 @@ function selectElement(element) {
   addDetail('Atomic number', String(element.number));
   addDetail('Period', String(element.period));
   addDetail(element.group ? 'Group' : 'Series', element.group ? String(element.group) : element.period === 6 ? 'Lanthanoids' : 'Actinoids');
+  if (element.group) addDetail('Category', elementFamilies[elementFamily(element)]);
   if (element.isotope) {
     addDetail('Standard atomic weight', 'None');
     if (massMode === 'qcaa') addDetail('QCAA isotope value', element.qcaa);
@@ -902,6 +1029,7 @@ function updateElementSearch() {
   status.hidden = !searching;
   elementMatches.hidden = !searching;
   byId('element-scroll').hidden = searching;
+  byId('element-legend').hidden = searching;
   elementMatches.replaceChildren();
   elementDetail.hidden = false;
   if (!searching) return;
@@ -990,6 +1118,7 @@ loadExample();
 updateEquation();
 buildPeriodicTable();
 renderFormulaMass();
+showRoute();
 </script>
 </body>
 </html>
