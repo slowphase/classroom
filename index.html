@@ -12,6 +12,30 @@
 .hero{padding:2.65rem 0 1.65rem;display:flex;align-items:end;justify-content:space-between;gap:1rem}.hero h1{font-size:clamp(3rem,8vw,6.9rem);letter-spacing:-.035em;line-height:.93;margin:0;font-weight:730}.hero h1 span{color:var(--green)}.hero p{color:var(--muted);margin:.8rem 0 0}.nav{display:flex;gap:.55rem;flex-wrap:wrap;margin-bottom:1.2rem}.nav button{display:flex;gap:.65rem;align-items:center}.nav button[aria-selected=true]{color:#172016;background:var(--green);border-color:var(--green);font-weight:700}.symbol{font-family:ui-monospace,monospace}.board{display:grid;grid-template-columns:minmax(310px,.88fr) minmax(0,1.55fr);gap:1px;border:1px solid var(--line);border-radius:1rem;overflow:hidden;background:var(--line)}.pane{min-width:0;background:var(--panel);padding:clamp(.95rem,2.3vw,1.65rem)}.plot-pane{background:#1a1d1b}.heading{display:flex;align-items:center;justify-content:space-between;gap:.65rem;margin-bottom:1rem}.heading h2,.heading h3{margin:0;font-size:1.2rem;letter-spacing:-.035em}.heading button,.quiet{font-size:.85rem}.muted{color:var(--muted)}.hint{font-size:.85rem;line-height:1.5;margin:.7rem 0;color:var(--muted)}.table-scroll{max-height:20rem;overflow:auto;scrollbar-color:#566457 var(--panel);margin-bottom:.8rem}.data{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}.data th:first-child{width:2.2rem}.data th{font-size:.76rem;font-weight:500;color:var(--muted);vertical-align:bottom}.data th label{font-size:.75rem}.data tbody th{vertical-align:middle}.data input{background:#1a1d1b}.data thead th{position:sticky;top:0;background:var(--panel);z-index:1}.actions{display:flex;gap:.55rem;flex-wrap:wrap}.primary{background:var(--green);border-color:var(--green);color:#162012;font-weight:700}.primary:hover{background:#dbffb5}.plot-controls{display:flex;gap:.8rem;align-items:end;flex-wrap:wrap;margin-bottom:1rem}.plot-controls label{flex:1;min-width:9rem}.plot-frame{border:1px solid var(--line);border-radius:.7rem;background:#151816;padding:.45rem}.plot-frame svg{width:100%;height:auto;display:block;overflow:visible;font-family:system-ui,sans-serif}.plot-frame text{fill:var(--muted);font-size:12px}.plot-frame .axis-label{fill:var(--ink);font-weight:600}.status{min-height:1.5rem;margin:.65rem 0 0;color:var(--muted);font-size:.85rem}.fit{color:var(--green);margin:.7rem 0 0;font-size:1.1rem}.fit math{font-size:1.16em}.chem-example{margin:0 0 .8rem}.chem-form{display:grid;gap:.85rem}.chem-form input{font-family:ui-monospace,monospace}.reaction{display:flex;align-items:center;justify-content:start;overflow:auto;padding:1rem .85rem;background:#151816;border:1px solid var(--line);border-radius:.7rem;min-height:4.7rem;margin-bottom:.9rem}.reaction math{font-size:clamp(1.25rem,3.2vw,2rem);min-width:max-content}.reaction.balanced{color:var(--green)}.atom-table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}.atom-table th,.atom-table td{text-align:center;padding:.64rem .4rem;border-bottom:1px solid var(--line)}.atom-table th:first-child{text-align:left}.atom-table thead th{color:var(--muted);font-size:.78rem}.mismatch{color:var(--amber)}.footer{padding:1rem 0 1.4rem;color:var(--muted);font-size:.8rem}
 @media(max-width:680px){.wrap{width:calc(100% - 1.5rem)}.hero{padding:1.9rem 0 1.25rem}.board{grid-template-columns:1fr}.plot-frame{padding:.25rem}.data th:first-child{width:1.7rem}.plot-controls label{min-width:8rem}}
 button:disabled{opacity:.55;cursor:default}button:disabled:hover{border-color:var(--line)}#counts{overflow:auto}#copy-status:empty{margin:0;min-height:0}
+.element-board{border:1px solid var(--line);border-radius:1rem;background:var(--panel);overflow:hidden}
+.element-controls{display:flex;align-items:end;flex-wrap:wrap;gap:.85rem;margin-bottom:1rem}
+.element-controls label:first-child{flex:1 1 12rem;max-width:22rem}
+.element-scroll{overflow:auto;padding:.25rem .25rem .65rem;margin-inline:-.25rem}
+.element-grid{display:grid;grid-template-columns:1.45rem repeat(18,minmax(2.75rem,1fr));gap:3px;min-width:55rem;align-items:stretch}
+.element-axis,.series-label,.series-marker{align-self:center;color:var(--muted);font-size:.72rem;text-align:center}
+.series-label{text-align:left;padding-left:.3rem}
+.element-tile{display:grid;justify-items:center;gap:.12rem;min-height:3.5rem;padding:.3rem .15rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.element-tile small{font-size:.67rem;color:var(--muted)}
+.element-tile strong{font-size:1.05rem}
+.element-tile[aria-pressed=true]{border-color:var(--green);background:#283829;color:var(--green)}
+.element-search-results{display:flex;flex-wrap:wrap;gap:.4rem;margin-block:.65rem}
+.element-detail{display:flex;flex-wrap:wrap;gap:.65rem 1.3rem;background:#151816;border:1px solid var(--line);border-radius:.7rem;padding:.75rem .9rem;margin:.75rem 0}
+.element-detail h3{margin:0;font-size:1.1rem;align-self:center}
+.element-detail dl,.mass-totals{display:flex;flex-wrap:wrap;gap:.7rem 1.3rem;margin:0}
+.element-detail dt,.mass-totals dt{color:var(--muted);font-size:.78rem}
+.element-detail dd,.mass-totals dd{margin:.15rem 0 0;font-variant-numeric:tabular-nums}
+.mass-totals{margin-top:1.1rem}
+.mass-totals dd{font-size:1.25rem;font-weight:700;color:var(--green)}
+.mass-table-scroll,.mass-working{overflow:auto}
+.mass-working{margin:.85rem 0 0;padding:.45rem .15rem}
+.mass-working math{min-width:max-content}
+.source-link{text-decoration:underline;text-underline-offset:.15em}
+@media(max-width:680px){.element-controls label{flex:1 1 12rem;max-width:none}.element-detail{display:grid}.mass-totals dd{font-size:1.1rem}}
 @media print{:root{color-scheme:light;--bg:white;--panel:white;--surface:white;--line:#aaa;--ink:#111;--muted:#333;--green:#15522d}.top,.nav,.footer,.board>.pane:first-child,.plot-controls{display:none!important}.board{display:block}.plot-pane,.plot-frame,.reaction{background:white}.hero{padding:0 0 1rem}}
 </style>
 </head>
@@ -22,6 +46,8 @@ button:disabled{opacity:.55;cursor:default}button:disabled:hover{border-color:va
   <div class="nav" role="tablist" aria-label="Classroom tools">
     <button type="button" id="graph-tab" role="tab" aria-controls="graph-panel" aria-selected="true"><span class="symbol" aria-hidden="true">∴</span> Graph maker</button>
     <button type="button" id="chem-tab" role="tab" aria-controls="chem-panel" aria-selected="false" tabindex="-1"><span class="symbol" aria-hidden="true">⇌</span> Equation balancer</button>
+    <button type="button" id="elements-tab" role="tab" aria-controls="elements-panel" aria-selected="false" tabindex="-1">Periodic table</button>
+    <button type="button" id="mass-tab" role="tab" aria-controls="mass-panel" aria-selected="false" tabindex="-1">Formula mass</button>
   </div>
   <section id="graph-panel" role="tabpanel" aria-labelledby="graph-tab" class="board">
     <div class="pane">
@@ -63,6 +89,46 @@ button:disabled{opacity:.55;cursor:default}button:disabled:hover{border-color:va
       <div id="counts"></div><p id="chem-status" class="status" aria-live="polite"></p>
     </div>
   </section>
+  <section id="elements-panel" role="tabpanel" aria-labelledby="elements-tab" class="element-board" hidden>
+    <div class="pane">
+      <div class="heading"><h2>Periodic table</h2></div>
+      <div class="element-controls">
+        <label>Find an element<input id="element-search" type="search" placeholder="Name, symbol or atomic number" autocomplete="off"></label>
+        <label>Mass convention<select id="element-mode"><option value="school">School mode</option><option value="qcaa">QCAA precision</option></select></label>
+      </div>
+      <p id="element-search-status" class="hint" role="status" hidden></p>
+      <div id="element-matches" class="element-search-results" hidden></div>
+      <div id="element-detail" class="element-detail" aria-live="polite"></div>
+      <div id="element-scroll" class="element-scroll" tabindex="0" role="region" aria-label="Periodic table, scroll horizontally to see all groups">
+        <div id="element-grid" class="element-grid"></div>
+      </div>
+      <p class="hint">School mode rounds to the nearest whole number (halves round up), with Cl at 35.5 and Cu at 63.5. A dash indicates no standard atomic weight. QCAA precision shows representative isotope values in parentheses where applicable. <a class="source-link" href="https://www.qcaa.qld.edu.au/downloads/senior-qce/sciences/snr_chemistry_25_formula_data_book.pdf#page=7">QCAA formula and data book</a></p>
+    </div>
+  </section>
+  <section id="mass-panel" role="tabpanel" aria-labelledby="mass-tab" class="board" hidden>
+    <div class="pane">
+      <div class="heading"><h2>Formula mass</h2></div>
+      <form id="mass-form" class="chem-form">
+        <label>Chemical formula<input id="mass-formula" value="Ca(OH)2" aria-describedby="mass-hint" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="370"></label>
+        <label>Mass convention<select id="mass-mode"><option value="school">School mode</option><option value="qcaa">QCAA precision</option></select></label>
+        <div class="actions"><button class="primary" type="submit">Calculate mass</button></div>
+      </form>
+      <p id="mass-hint" class="hint">Enter one formula with correctly capitalised symbols. Round and square brackets are supported.</p>
+    </div>
+    <div class="pane plot-pane">
+      <div class="heading"><h2>Calculation</h2></div>
+      <div id="mass-result" hidden>
+        <div id="mass-preview" class="reaction" tabindex="0" role="region" aria-label="Chemical formula"></div>
+        <div id="mass-breakdown" class="mass-table-scroll" tabindex="0" role="region" aria-label="Mass breakdown"></div>
+        <div id="mass-working" class="mass-working" tabindex="0" role="region" aria-label="Relative formula mass calculation"></div>
+        <dl class="mass-totals">
+          <div><dt>Relative formula mass</dt><dd id="relative-formula-mass"></dd></div>
+          <div><dt>Molar mass</dt><dd id="molar-mass"></dd></div>
+        </dl>
+      </div>
+      <p id="mass-status" class="status" role="status"></p>
+    </div>
+  </section>
   <footer class="footer"><a href="https://github.com/slowphase/classroom">Source on GitHub</a></footer>
 </main>
 <script>
@@ -84,7 +150,7 @@ const svg = (tag, attributes, content) => {
   if (content !== undefined) node.textContent = content;
   return node;
 };
-const tabs = [byId('graph-tab'), byId('chem-tab')];
+const tabs = [...document.querySelectorAll('[role="tab"]')];
 function selectTab(active) {
   tabs.forEach(tab => {
     const selected = tab === active;
@@ -97,7 +163,13 @@ function selectTab(active) {
 for (const tab of tabs) {
   tab.addEventListener('click', () => selectTab(tab));
   tab.addEventListener('keydown', event => {
-    const next = {ArrowLeft: tabs.find(other => other !== tab), ArrowRight: tabs.find(other => other !== tab), Home: tabs[0], End: tabs[1]}[event.key];
+    const index = tabs.indexOf(tab);
+    const next = {
+      ArrowLeft: tabs[(index - 1 + tabs.length) % tabs.length],
+      ArrowRight: tabs[(index + 1) % tabs.length],
+      Home: tabs[0],
+      End: tabs[tabs.length - 1]
+    }[event.key];
     if (!next) return;
     event.preventDefault();
     selectTab(next);
@@ -330,12 +402,165 @@ byId('add-row').addEventListener('click',() => { if (rows.rows.length < maxRows)
 byId('clear-data').addEventListener('click',() => { rows.replaceChildren(); for (let i=0;i<6;i++) addRow(); drawPlot(); });
 if ('ResizeObserver' in window) new ResizeObserver(() => { if (!byId('graph-panel').hidden) drawPlot(); }).observe(plot.parentElement);
 
-const elements = new Set(('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og').split(' '));
+// QCAA Chemistry 2025 Formula and data book, June 2026, p. 5.
+// Rows follow atomic number. Group 0 places an element in a detached series.
+// Parenthesised masses are QCAA isotope values. Charges are selected common
+// monatomic ions in compounds, rather than a list of oxidation states.
+const elementData = [
+  ["H", "Hydrogen", 1, 1, "1.01", [1, -1]],
+  ["He", "Helium", 1, 18, "4.00"],
+  ["Li", "Lithium", 2, 1, "6.94", [1]],
+  ["Be", "Beryllium", 2, 2, "9.01", [2]],
+  ["B", "Boron", 2, 13, "10.81"],
+  ["C", "Carbon", 2, 14, "12.01"],
+  ["N", "Nitrogen", 2, 15, "14.01", [-3]],
+  ["O", "Oxygen", 2, 16, "16.00", [-2]],
+  ["F", "Fluorine", 2, 17, "19.00", [-1]],
+  ["Ne", "Neon", 2, 18, "20.18"],
+  ["Na", "Sodium", 3, 1, "22.99", [1]],
+  ["Mg", "Magnesium", 3, 2, "24.31", [2]],
+  ["Al", "Aluminium", 3, 13, "26.98", [3]],
+  ["Si", "Silicon", 3, 14, "28.09"],
+  ["P", "Phosphorus", 3, 15, "30.97", [-3]],
+  ["S", "Sulfur", 3, 16, "32.06", [-2]],
+  ["Cl", "Chlorine", 3, 17, "35.45", [-1]],
+  ["Ar", "Argon", 3, 18, "39.95"],
+  ["K", "Potassium", 4, 1, "39.10", [1]],
+  ["Ca", "Calcium", 4, 2, "40.08", [2]],
+  ["Sc", "Scandium", 4, 3, "44.96", [3]],
+  ["Ti", "Titanium", 4, 4, "47.87"],
+  ["V", "Vanadium", 4, 5, "50.94"],
+  ["Cr", "Chromium", 4, 6, "52.00", [3]],
+  ["Mn", "Manganese", 4, 7, "54.94", [2]],
+  ["Fe", "Iron", 4, 8, "55.85", [2, 3]],
+  ["Co", "Cobalt", 4, 9, "58.93", [2, 3]],
+  ["Ni", "Nickel", 4, 10, "58.69", [2]],
+  ["Cu", "Copper", 4, 11, "63.55", [1, 2]],
+  ["Zn", "Zinc", 4, 12, "65.38", [2]],
+  ["Ga", "Gallium", 4, 13, "69.72", [3]],
+  ["Ge", "Germanium", 4, 14, "72.63"],
+  ["As", "Arsenic", 4, 15, "74.92"],
+  ["Se", "Selenium", 4, 16, "78.97", [-2]],
+  ["Br", "Bromine", 4, 17, "79.90", [-1]],
+  ["Kr", "Krypton", 4, 18, "83.80"],
+  ["Rb", "Rubidium", 5, 1, "85.47", [1]],
+  ["Sr", "Strontium", 5, 2, "87.62", [2]],
+  ["Y", "Yttrium", 5, 3, "88.91", [3]],
+  ["Zr", "Zirconium", 5, 4, "91.22"],
+  ["Nb", "Niobium", 5, 5, "92.91"],
+  ["Mo", "Molybdenum", 5, 6, "95.95"],
+  ["Tc", "Technetium", 5, 7, "(98.91)"],
+  ["Ru", "Ruthenium", 5, 8, "101.07"],
+  ["Rh", "Rhodium", 5, 9, "102.91"],
+  ["Pd", "Palladium", 5, 10, "106.42"],
+  ["Ag", "Silver", 5, 11, "107.87", [1]],
+  ["Cd", "Cadmium", 5, 12, "112.41", [2]],
+  ["In", "Indium", 5, 13, "114.82", [3]],
+  ["Sn", "Tin", 5, 14, "118.71", [2, 4]],
+  ["Sb", "Antimony", 5, 15, "121.76"],
+  ["Te", "Tellurium", 5, 16, "127.60", [-2]],
+  ["I", "Iodine", 5, 17, "126.90", [-1]],
+  ["Xe", "Xenon", 5, 18, "131.29"],
+  ["Cs", "Cesium", 6, 1, "132.91", [1]],
+  ["Ba", "Barium", 6, 2, "137.33", [2]],
+  ["La", "Lanthanum", 6, 0, "138.91", [3]],
+  ["Ce", "Cerium", 6, 0, "140.12"],
+  ["Pr", "Praseodymium", 6, 0, "140.91"],
+  ["Nd", "Neodymium", 6, 0, "144.24"],
+  ["Pm", "Promethium", 6, 0, "(146.9)"],
+  ["Sm", "Samarium", 6, 0, "150.36"],
+  ["Eu", "Europium", 6, 0, "151.96"],
+  ["Gd", "Gadolinium", 6, 0, "157.25"],
+  ["Tb", "Terbium", 6, 0, "158.93"],
+  ["Dy", "Dysprosium", 6, 0, "162.50"],
+  ["Ho", "Holmium", 6, 0, "164.93"],
+  ["Er", "Erbium", 6, 0, "167.26"],
+  ["Tm", "Thulium", 6, 0, "168.93"],
+  ["Yb", "Ytterbium", 6, 0, "173.05"],
+  ["Lu", "Lutetium", 6, 0, "174.97"],
+  ["Hf", "Hafnium", 6, 4, "178.49"],
+  ["Ta", "Tantalum", 6, 5, "180.95"],
+  ["W", "Tungsten", 6, 6, "183.84"],
+  ["Re", "Rhenium", 6, 7, "186.21"],
+  ["Os", "Osmium", 6, 8, "190.23"],
+  ["Ir", "Iridium", 6, 9, "192.22"],
+  ["Pt", "Platinum", 6, 10, "195.08", [2, 4]],
+  ["Au", "Gold", 6, 11, "196.97", [1, 3]],
+  ["Hg", "Mercury", 6, 12, "200.59", [2]],
+  ["Tl", "Thallium", 6, 13, "204.38", [1, 3]],
+  ["Pb", "Lead", 6, 14, "207.2", [2, 4]],
+  ["Bi", "Bismuth", 6, 15, "208.98", [3]],
+  ["Po", "Polonium", 6, 16, "(210.0)"],
+  ["At", "Astatine", 6, 17, "(210.0)"],
+  ["Rn", "Radon", 6, 18, "(222.0)"],
+  ["Fr", "Francium", 7, 1, "(223.0)"],
+  ["Ra", "Radium", 7, 2, "(226.1)"],
+  ["Ac", "Actinium", 7, 0, "(227.0)"],
+  ["Th", "Thorium", 7, 0, "232.0"],
+  ["Pa", "Protactinium", 7, 0, "231.0"],
+  ["U", "Uranium", 7, 0, "238.0"],
+  ["Np", "Neptunium", 7, 0, "(237.0)"],
+  ["Pu", "Plutonium", 7, 0, "(239.1)"],
+  ["Am", "Americium", 7, 0, "(241.1)"],
+  ["Cm", "Curium", 7, 0, "(244.1)"],
+  ["Bk", "Berkelium", 7, 0, "(249.1)"],
+  ["Cf", "Californium", 7, 0, "(252.1)"],
+  ["Es", "Einsteinium", 7, 0, "(252.1)"],
+  ["Fm", "Fermium", 7, 0, "(252.1)"],
+  ["Md", "Mendelevium", 7, 0, "(258.1)"],
+  ["No", "Nobelium", 7, 0, "(259.1)"],
+  ["Lr", "Lawrencium", 7, 0, "(262.1)"],
+  ["Rf", "Rutherfordium", 7, 4, "(261.1)"],
+  ["Db", "Dubnium", 7, 5, "(262.1)"],
+  ["Sg", "Seaborgium", 7, 6, "(263.1)"],
+  ["Bh", "Bohrium", 7, 7, "(264.1)"],
+  ["Hs", "Hassium", 7, 8, "(265.1)"],
+  ["Mt", "Meitnerium", 7, 9, "(268)"],
+  ["Ds", "Darmstadtium", 7, 10, "(281)"],
+  ["Rg", "Roentgenium", 7, 11, "(272)"],
+  ["Cn", "Copernicium", 7, 12, "(285)"],
+  ["Nh", "Nihonium", 7, 13, "(284)"],
+  ["Fl", "Flerovium", 7, 14, "(289)"],
+  ["Mc", "Moscovium", 7, 15, "(288)"],
+  ["Lv", "Livermorium", 7, 16, "(293)"],
+  ["Ts", "Tennessine", 7, 17, "(294)"],
+  ["Og", "Oganesson", 7, 18, "(294)"]
+].map(([symbol, name, period, group, qcaa, charges = []], index) => ({
+  symbol, name, period, group, qcaa, charges, number: index + 1,
+  isotope: qcaa.startsWith('(')
+}));
+const elements = new Map(elementData.map(element => [element.symbol, element]));
+const schoolExceptions = new Map([['Cl', 3550n], ['Cu', 6350n]]);
+function massHundredths(element, mode) {
+  if (mode === 'school' && element.isotope) return null;
+  const [whole, fraction = ''] = element.qcaa.replace(/[()]/g, '').split('.');
+  const value = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+  if (mode === 'qcaa') return value;
+  return schoolExceptions.get(element.symbol) ?? (value + 50n) / 100n * 100n;
+}
+function massNumber(value, mode) {
+  const whole = value / 100n;
+  const fraction = String(value % 100n).padStart(2, '0');
+  const decimals = mode === 'qcaa' ? fraction : fraction.replace(/0+$/, '');
+  return decimals ? whole + '.' + decimals : String(whole);
+}
+function elementMassLabel(element, mode) {
+  const value = massHundredths(element, mode);
+  if (value === null) return '—';
+  return mode === 'qcaa' ? element.qcaa : massNumber(value, mode);
+}
+function matchingElements(raw) {
+  const query = raw.trim().toLowerCase();
+  if (/^\d+$/.test(query)) return elementData.filter(element => element.number === Number(query));
+  const exact = elementData.filter(element => element.symbol.toLowerCase() === query || element.name.toLowerCase() === query);
+  const partial = elementData.filter(element => !exact.includes(element) && element.name.toLowerCase().includes(query));
+  return [...exact, ...partial];
+}
 const addAtoms = (target, source, multiplier) => {
   for (const [element,count] of source) target.set(element,(target.get(element) || 0n) + count * multiplier);
 };
 function parseCompound(raw) {
-  const term = raw.trim();
+  const term = normaliseSubscripts(raw.trim());
   const leading = term.match(/^\d+/)?.[0] || '';
   const coefficient = BigInt(leading || '1');
   if (!coefficient || coefficient > 999999n) throw Error('Use a whole-number coefficient from 1 to 999,999.');
@@ -350,6 +575,7 @@ function parseCompound(raw) {
     while (position < body.length && body[position] !== end) {
       const opening = body[position];
       let node;
+      if (opening === ')' || opening === ']') throw Error('Check the brackets in ' + formula + '.');
       if (opening === '(' || opening === '[') {
         position++;
         const closing = opening === '(' ? ')' : ']';
@@ -376,8 +602,11 @@ function parseCompound(raw) {
   return {...group(),coefficient,state};
 }
 const subscriptDigits = '₀₁₂₃₄₅₆₇₈₉';
+function normaliseSubscripts(text) {
+  return text.replace(/[₀-₉]/g, digit => String(subscriptDigits.indexOf(digit)));
+}
 function parseEquation(raw) {
-  const sides = raw.replace(/[₀-₉]/g, digit => String(subscriptDigits.indexOf(digit))).split(/→|⟶|->|=/);
+  const sides = raw.split(/→|⟶|->|=/);
   if (sides.length !== 2 || sides.some(side => !side.trim())) throw Error('Enter reactants and products separated by an arrow.');
   const compounds = sides.map(side => side.split('+'));
   if (compounds.flat().length > 12) throw Error('Use up to 12 substances in the prototype.');
@@ -439,6 +668,19 @@ function formulaNodes(parts) {
     if (part.symbol) unit.setAttribute('mathvariant','normal');
     return part.count === 1n ? unit : math('msub',unit,math('mn',String(part.count)));
   });
+}
+function calculateFormulaMass(raw, mode) {
+  const input = raw.trim();
+  if (/^[0-9₀-₉]/.test(input)) throw Error('Enter one formula without a leading coefficient.');
+  if (/[·⋅.]/.test(input)) throw Error('Hydrate dot notation is planned for a later update.');
+  const compound = parseCompound(input);
+  const rows = [...compound.atoms].map(([symbol, count]) => {
+    const element = elements.get(symbol);
+    const mass = massHundredths(element, mode);
+    if (mass === null) throw Error(element.name + ' has no standard atomic weight. Select QCAA precision to use its listed isotope value.');
+    return {element, count, mass, subtotal: mass * count};
+  });
+  return {compound, rows, total: rows.reduce((sum, row) => sum + row.subtotal, 0n)};
 }
 function reactionMath(sides, coefficients) {
   const expression = math('mrow');
@@ -561,8 +803,193 @@ byId('chem-form').addEventListener('submit',event => { event.preventDefault(); u
 byId('check-equation').addEventListener('click',() => updateEquation('check'));
 byId('equation').addEventListener('input',() => updateEquation());
 byId('chem-example').addEventListener('change',event => { byId('equation').value = event.target.value; updateEquation(); });
+
+const elementGrid = byId('element-grid');
+const elementSearch = byId('element-search');
+const elementMatches = byId('element-matches');
+const elementDetail = byId('element-detail');
+const massModes = [byId('element-mode'), byId('mass-mode')];
+const massFormula = byId('mass-formula');
+const massStatus = byId('mass-status');
+const massResult = byId('mass-result');
+const elementTiles = new Map();
+let massMode = 'school';
+let selectedElement = elements.get('H');
+
+function addGridLabel(label, column, row, className) {
+  const item = create('span', label);
+  item.className = className;
+  item.style.gridColumn = column;
+  item.style.gridRow = row;
+  item.setAttribute('aria-hidden', 'true');
+  elementGrid.append(item);
+}
+function buildPeriodicTable() {
+  for (let group = 1; group <= 18; group++) addGridLabel(group, group + 1, 1, 'element-axis');
+  for (let period = 1; period <= 7; period++) addGridLabel(period, 1, period + 1, 'element-axis');
+  addGridLabel('57–71', 4, 7, 'series-marker');
+  addGridLabel('89–103', 4, 8, 'series-marker');
+  addGridLabel('Lanthanoids', '2 / 5', 10, 'series-label');
+  addGridLabel('Actinoids', '2 / 5', 11, 'series-label');
+  for (const element of elementData) {
+    const tile = create('button');
+    tile.type = 'button';
+    tile.className = 'element-tile';
+    tile.style.gridColumn = element.group ? element.group + 1 : element.number - (element.period === 6 ? 57 : 89) + 5;
+    tile.style.gridRow = element.group ? element.period + 1 : element.period + 4;
+    tile.setAttribute('aria-controls', 'element-detail');
+    const mass = create('small');
+    tile.append(create('small', element.number), create('strong', element.symbol), mass);
+    tile.addEventListener('click', () => selectElement(element));
+    elementTiles.set(element.symbol, {tile, mass});
+    elementGrid.append(tile);
+  }
+  updatePeriodicMasses();
+  selectElement(selectedElement);
+}
+function updatePeriodicMasses() {
+  for (const element of elementData) {
+    const {tile, mass} = elementTiles.get(element.symbol);
+    const value = elementMassLabel(element, massMode);
+    mass.textContent = value;
+    const description = element.isotope
+      ? (massMode === 'qcaa' ? 'QCAA isotope value ' + value : 'no standard atomic weight')
+      : 'relative atomic mass ' + value;
+    tile.setAttribute('aria-label', element.name + ', ' + element.symbol + ', atomic number ' + element.number + ', ' + description);
+  }
+}
+function selectElement(element) {
+  elementTiles.get(selectedElement.symbol).tile.setAttribute('aria-pressed', 'false');
+  selectedElement = element;
+  elementTiles.get(element.symbol).tile.setAttribute('aria-pressed', 'true');
+  for (const button of elementMatches.children) {
+    button.setAttribute('aria-pressed', String(button.value === element.symbol));
+  }
+  const details = create('dl');
+  function addDetail(label, value) {
+    const item = create('div');
+    const description = create('dd');
+    description.append(value);
+    item.append(create('dt', label), description);
+    details.append(item);
+  }
+  addDetail('Atomic number', String(element.number));
+  addDetail('Period', String(element.period));
+  addDetail(element.group ? 'Group' : 'Series', element.group ? String(element.group) : element.period === 6 ? 'Lanthanoids' : 'Actinoids');
+  if (element.isotope) {
+    addDetail('Standard atomic weight', 'None');
+    if (massMode === 'qcaa') addDetail('QCAA isotope value', element.qcaa);
+  } else {
+    addDetail('Relative atomic mass', elementMassLabel(element, massMode));
+  }
+  if (element.charges.length) {
+    const ions = math('math');
+    element.charges.forEach((charge, index) => {
+      if (index) ions.append(math('mo', ','));
+      const magnitude = Math.abs(charge);
+      const chargeText = (magnitude === 1 ? '' : magnitude) + (charge < 0 ? '−' : '+');
+      const symbol = math('mi', element.symbol);
+      symbol.setAttribute('mathvariant', 'normal');
+      ions.append(math('msup', symbol, math('mrow', math('mtext', chargeText))));
+    });
+    addDetail('Common monatomic ions', ions);
+  }
+  elementDetail.replaceChildren(create('h3', element.name + ' · ' + element.symbol), details);
+}
+function updateElementSearch() {
+  const searching = Boolean(elementSearch.value.trim());
+  const status = byId('element-search-status');
+  status.hidden = !searching;
+  elementMatches.hidden = !searching;
+  byId('element-scroll').hidden = searching;
+  elementMatches.replaceChildren();
+  elementDetail.hidden = false;
+  if (!searching) return;
+  const matches = matchingElements(elementSearch.value);
+  status.textContent = matches.length ? matches.length + (matches.length === 1 ? ' element found' : ' elements found') : 'No elements found.';
+  elementDetail.hidden = matches.length === 0;
+  for (const element of matches) {
+    const button = create('button', element.name + ' · ' + element.symbol);
+    button.type = 'button';
+    button.value = element.symbol;
+    button.setAttribute('aria-controls', 'element-detail');
+    button.addEventListener('click', () => selectElement(element));
+    elementMatches.append(button);
+  }
+  if (matches.length) selectElement(matches[0]);
+}
+function renderFormulaMass() {
+  massResult.hidden = true;
+  massFormula.removeAttribute('aria-invalid');
+  massStatus.textContent = '';
+  let result;
+  try {
+    result = calculateFormulaMass(massFormula.value, massMode);
+  } catch (error) {
+    massFormula.setAttribute('aria-invalid', 'true');
+    massStatus.textContent = error.message;
+    return;
+  }
+  const {compound, rows, total} = result;
+  const preview = math('math', ...formulaNodes(compound.parts));
+  if (compound.state) preview.append(math('mtext', compound.state));
+  byId('mass-preview').replaceChildren(preview);
+  const breakdown = create('table');
+  breakdown.className = 'atom-table';
+  const heading = breakdown.createTHead().insertRow();
+  for (const label of ['Element', 'Atoms', 'Atomic mass', 'Subtotal']) {
+    const th = create('th', label);
+    th.scope = 'col';
+    heading.append(th);
+  }
+  const body = breakdown.createTBody();
+  const working = math('math');
+  rows.forEach(({element, count, subtotal}, index) => {
+    const row = body.insertRow();
+    const th = create('th', element.symbol);
+    th.scope = 'row';
+    row.append(th);
+    const atomicMass = elementMassLabel(element, massMode);
+    for (const value of [String(count), atomicMass, massNumber(subtotal, massMode)]) {
+      row.insertCell().textContent = value;
+    }
+    if (index) working.append(math('mo', '+'));
+    const value = atomicMass.replace(/[()]/g, '');
+    working.append(math('mrow', math('mo', '('), math('mn', String(count)), math('mo', '×'), math('mn', value), math('mo', ')')));
+  });
+  const displayMass = massNumber(total, massMode);
+  working.append(math('mo', '='), math('mn', displayMass));
+  byId('mass-breakdown').replaceChildren(breakdown);
+  byId('mass-working').replaceChildren(working);
+  byId('relative-formula-mass').textContent = displayMass;
+  byId('molar-mass').textContent = displayMass + ' g/mol';
+  massResult.hidden = false;
+  massStatus.textContent = 'Relative formula mass ' + displayMass + '. Molar mass ' + displayMass + ' grams per mole.' +
+    (rows.some(row => row.element.isotope) ? ' The calculation uses the listed QCAA isotope values.' : '');
+}
+elementSearch.addEventListener('input', updateElementSearch);
+byId('mass-form').addEventListener('submit', event => {
+  event.preventDefault();
+  renderFormulaMass();
+});
+massFormula.addEventListener('input', () => {
+  massResult.hidden = true;
+  massStatus.textContent = '';
+  massFormula.removeAttribute('aria-invalid');
+});
+for (const select of massModes) {
+  select.addEventListener('change', () => {
+    massMode = select.value;
+    for (const other of massModes) other.value = massMode;
+    updatePeriodicMasses();
+    selectElement(selectedElement);
+    if (massFormula.value.trim()) renderFormulaMass();
+  });
+}
 loadExample();
 updateEquation();
+buildPeriodicTable();
+renderFormulaMass();
 </script>
 </body>
 </html>
