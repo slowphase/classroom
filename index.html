@@ -100,6 +100,25 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .stopwatch-history{max-height:18rem}
 .stopwatch-history table{font-variant-numeric:tabular-nums}
 .stopwatch-history thead{position:sticky;top:0;background:var(--panel)}
+.duration-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;padding:0;border:0;margin:0;min-width:0}
+.countdown-presets{margin:.8rem 0}
+.countdown-presets button{padding-inline:.65rem;font-size:.85rem}
+.countdown-face[data-phase=warning] .timer-display,.countdown-face[data-phase=expired] .timer-display,
+.countdown-face[data-phase=expired] .countdown-state{color:var(--amber)}
+.countdown-visual progress{width:100%;max-width:36rem;height:.4rem;accent-color:var(--accent);display:block;margin-top:.7rem}
+.countdown-face[data-phase=warning] progress,.countdown-face[data-phase=expired] progress{accent-color:var(--amber)}
+.countdown-state{font-size:1rem;color:var(--muted);margin:.7rem 0 0;font-weight:600}
+body.countdown-presenting{overflow:hidden}
+.countdown-face.is-presenting{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(.5rem,3vh,1.5rem);padding:clamp(.8rem,4vmin,3rem);overflow:auto;text-align:center}
+.countdown-face.is-presenting .timer-display{font-size:clamp(3rem,min(17vw,34vh),23rem);line-height:1}
+.countdown-face.is-presenting[data-hours=true] .timer-display{font-size:clamp(2.5rem,min(12vw,30vh),18rem)}
+.countdown-face.is-presenting .countdown-visual{align-self:center}
+.countdown-face.is-presenting .countdown-visual progress{margin:1rem auto 0}
+.countdown-face.is-presenting .countdown-state{font-size:clamp(1rem,3vmin,2rem)}
+.countdown-face.is-presenting .countdown-toolbar{margin:0;text-align:left}
+.countdown-face.is-presenting .countdown-actions{justify-content:center;margin:0}
+.countdown-face.is-presenting:not([data-phase=expired]) #countdown-restart,
+.countdown-face.is-presenting #countdown-reset{display:none}
 .analysis-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.6rem;margin:1rem 0}
 .analysis-results div{background:var(--surface);border:1px solid var(--line);padding:.65rem;border-radius:.4rem;min-width:0}
 .analysis-results dd{color:var(--accent);font-weight:650;font-size:1.1rem;margin:.25rem 0;overflow-wrap:anywhere}
@@ -297,6 +316,10 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
           <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="7"/><path d="M12 7V3m-2 0h4m4 5 2-2m-8 8 3-3"/></svg>
           <span><strong>Stopwatch</strong><small>Record laps and send timings to other tools.</small></span>
         </a>
+        <a class="tool-tile" href="#countdown-timer" data-panel="countdown-panel">
+          <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 6v6l4 2M10 2h4"/></svg>
+          <span><strong>Countdown timer</strong><small>Time classroom activities and project the countdown.</small></span>
+        </a>
       </div>
     </section>
   </section>
@@ -378,6 +401,39 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
     <div class="pane plot-pane">
       <h2>Result</h2>
       <div id="notation-result" aria-live="polite"></div>
+    </div>
+  </section>
+  <section id="countdown-panel" aria-label="Countdown timer" class="board timing-board" hidden>
+    <div class="pane" id="countdown-settings">
+      <div class="heading"><h2>Duration</h2></div>
+      <fieldset class="duration-fields" aria-label="Custom duration">
+        <label>Hours<input id="countdown-hours" type="number" min="0" max="99" step="1" inputmode="numeric" value="0"></label>
+        <label>Minutes<input id="countdown-minutes" type="number" min="0" max="59" step="1" inputmode="numeric" value="5"></label>
+        <label>Seconds<input id="countdown-seconds" type="number" min="0" max="59" step="1" inputmode="numeric" value="0"></label>
+      </fieldset>
+      <div class="countdown-presets actions" aria-label="Duration presets" id="countdown-presets">
+        <button type="button" data-seconds="30">30 s</button><button type="button" data-seconds="60">1 min</button>
+        <button type="button" data-seconds="120">2 min</button><button type="button" data-seconds="300">5 min</button>
+        <button type="button" data-seconds="600">10 min</button><button type="button" data-seconds="900">15 min</button>
+        <button type="button" data-seconds="1200">20 min</button><button type="button" data-seconds="1800">30 min</button>
+      </div>
+      <label class="check-label"><input id="countdown-sound" type="checkbox">Play a sound when time elapses</label>
+      <label class="check-label" id="countdown-wake-label" hidden><input id="countdown-wake" type="checkbox">Keep screen awake during timing or presentation</label>
+      <p class="hint">Sound can be delayed or missed if the browser or device is suspended.</p>
+      <p class="status" id="countdown-settings-status" role="status"></p>
+    </div>
+    <div class="pane plot-pane countdown-face" id="countdown-face">
+      <div class="heading countdown-toolbar"><h2>Remaining time</h2><button type="button" id="countdown-present" aria-pressed="false">Presentation view</button></div>
+      <div class="countdown-visual">
+        <div class="timer-display" id="countdown-display" role="timer" aria-live="off">05:00</div>
+        <progress id="countdown-progress" value="0" max="1" aria-label="Elapsed proportion"></progress>
+        <p class="countdown-state" id="countdown-state" role="status">Ready</p>
+      </div>
+      <div class="actions timing-actions countdown-actions">
+        <button type="button" id="countdown-start" class="primary">Start</button>
+        <button type="button" id="countdown-restart" disabled>Restart</button>
+        <button type="button" id="countdown-reset" disabled>Reset</button>
+      </div>
     </div>
   </section>
   <section id="stopwatch-panel" aria-label="Stopwatch" class="board timing-board" hidden>
@@ -558,7 +614,7 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
   <footer class="footer"><a href="https://github.com/slowphase/classroom">Source on GitHub</a></footer>
 </main>
 <script src="./physics-engine.js?v=7"></script>
-<script src="./timing-engine.js?v=7"></script>
+<script src="./timing-engine.js?v=7.1"></script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
@@ -2615,6 +2671,185 @@ function initialiseStopwatch() {
   renderControls();
 }
 initialiseStopwatch();
+function initialiseCountdown() {
+  const status=byId('countdown-settings-status');
+  if (typeof timing==='undefined'||!timing.createCountdown) {
+    status.textContent='Refresh the page to load the countdown timer.';return;
+  }
+  const countdown=timing.createCountdown();
+  const panel=byId('countdown-panel'), face=byId('countdown-face'), display=byId('countdown-display');
+  const stateLabel=byId('countdown-state'), progress=byId('countdown-progress');
+  const start=byId('countdown-start'), restart=byId('countdown-restart'), reset=byId('countdown-reset');
+  const present=byId('countdown-present'), sound=byId('countdown-sound'), wake=byId('countdown-wake');
+  const parts=['hours','minutes','seconds'].map(part=>byId('countdown-'+part));
+  const presets=[...byId('countdown-presets').querySelectorAll('button')];
+  const Audio=window.AudioContext??window.webkitAudioContext;
+  sound.disabled=!Audio;
+  if (!Audio) status.textContent='This browser cannot play the timer sound.';
+  byId('countdown-wake-label').hidden=!navigator.wakeLock;
+  let audio, wakeLock, wakePending=false, presenting=false, nativeFullscreen=false;
+  let previousPhase, expiryTimeout=0, frame=0, lastDraft=300000;
+
+  function duration() { return timing.parseDuration(...parts.map(input=>input.value)); }
+  async function armAudio() {
+    if (!Audio||!sound.checked) return;
+    try {
+      audio??=new Audio();
+      await audio.resume();
+    } catch { status.textContent='The browser blocked the alarm sound. The visual timer is still active.'; }
+  }
+  function alarm() {
+    if (!sound.checked) return;
+    if (!audio || audio.state!=='running' || document.hidden) {
+      status.textContent='Audio may be unavailable while the browser or device is suspended.';
+      if (!audio || audio.state!=='running') return;
+    }
+    const now=audio.currentTime;
+    for (const offset of [0,.27,.54]) {
+      const oscillator=audio.createOscillator(), gain=audio.createGain(), at=now+offset;
+      oscillator.frequency.value=740;
+      gain.gain.setValueAtTime(.001,at);
+      gain.gain.exponentialRampToValueAtTime(.12,at+.03);
+      gain.gain.exponentialRampToValueAtTime(.001,at+.19);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start(at);oscillator.stop(at+.2);
+    }
+  }
+  const wantsWake=()=>wake.checked&&!document.hidden&&(presenting||countdown.state().phase==='running');
+  async function refreshWake() {
+    if (!wantsWake()) {
+      if (wakeLock) {
+        const held=wakeLock;wakeLock=null;
+        await held.release().catch(()=>{});
+      }
+      return;
+    }
+    if (wakeLock||wakePending) return;
+    wakePending=true;
+    try {
+      const lock=await navigator.wakeLock.request('screen');
+      if (!wantsWake()) {await lock.release();return;}
+      wakeLock=lock;
+      lock.addEventListener('release',()=>{if(wakeLock===lock)wakeLock=null;},{once:true});
+    } catch {status.textContent='The device did not grant a screen wake lock.';}
+    finally {wakePending=false;}
+  }
+  function render() {
+    frame=0;
+    const {phase,remaining,duration:original}=countdown.state();
+    const shown=phase==='ready'?lastDraft:remaining;
+    const text=timing.formatCountdown(shown);
+    if (text!==display.textContent) display.textContent=text;
+    progress.value=original?1-remaining/original:0;
+    face.dataset.hours=String(shown>3599000);
+    face.dataset.phase=phase==='running'&&remaining<=10000?'warning':phase;
+    if (previousPhase!==phase) {
+      const active=phase==='running'||phase==='paused';
+      const labels={ready:'Ready',running:'Running',paused:'Paused',expired:'Time has elapsed'};
+      stateLabel.textContent=labels[phase];
+      start.textContent=phase==='running'?'Pause':phase==='paused'?'Resume':'Start';
+      restart.disabled=phase==='ready';
+      reset.disabled=phase==='ready';
+      for (const control of [...parts,...presets]) control.disabled=active;
+      if (phase==='expired'&&previousPhase==='running') alarm();
+      previousPhase=phase;
+      void refreshWake();
+    }
+    if (phase==='running'&&!panel.hidden&&!document.hidden) frame=requestAnimationFrame(render);
+  }
+  function reconcile() {
+    cancelAnimationFrame(frame);
+    clearTimeout(expiryTimeout);
+    render();
+    const current=countdown.state();
+    if (current.phase==='running') expiryTimeout=setTimeout(reconcile,Math.max(1,Math.ceil(current.remaining)));
+    else if (current.phase!==previousPhase) render();
+  }
+  function updateDraft() {
+    try {
+      lastDraft=duration();
+      status.textContent='';
+      if (countdown.state().phase==='expired') countdown.reset();
+    } catch(error) { lastDraft=0;status.textContent=error.message; }
+    reconcile();
+  }
+  for (const part of parts) part.addEventListener('input',updateDraft);
+  for (const button of presets) button.addEventListener('click',()=>{
+    const seconds=Number(button.dataset.seconds);
+    parts[0].value='0';parts[1].value=String(Math.floor(seconds/60));parts[2].value=String(seconds%60);
+    updateDraft();
+  });
+  function begin(ms) {
+    if (!countdown.start(ms)) {status.textContent='Choose a duration greater than zero.';return;}
+    status.textContent='';
+    void armAudio();
+  }
+  start.addEventListener('click',()=>{
+    const {phase}=countdown.state();
+    if (phase==='running') countdown.pause();
+    else if (phase==='paused') { countdown.resume();void armAudio(); }
+    else {
+      try {begin(duration());}
+      catch(error){status.textContent=error.message;}
+    }
+    reconcile();
+  });
+  restart.addEventListener('click',()=>{begin(countdown.state().duration);reconcile();});
+  reset.addEventListener('click',()=>{countdown.reset();updateDraft();start.focus();});
+  sound.addEventListener('change',()=>{status.textContent='';void armAudio();});
+  wake.addEventListener('change',()=>{status.textContent='';void refreshWake();});
+
+  function setPresentation(enabled) {
+    presenting=enabled;
+    const regions=[document.querySelector('.top'),byId('tool-heading'),byId('countdown-settings'),document.querySelector('.footer')];
+    for (const region of regions) if(region) region.inert=enabled;
+    face.classList.toggle('is-presenting',enabled);
+    document.body.classList.toggle('countdown-presenting',enabled);
+    present.setAttribute('aria-pressed',String(enabled));
+    present.textContent=enabled?'Exit presentation':'Presentation view';
+    if (!panel.hidden) present.focus();
+    void refreshWake();
+  }
+  function leavePresentation() {
+    setPresentation(false);
+    if ((document.fullscreenElement??document.webkitFullscreenElement)===face) {
+      const exit=document.exitFullscreen??document.webkitExitFullscreen;
+      if (exit) Promise.resolve(exit.call(document)).catch(()=>{});
+    }
+  }
+  present.addEventListener('click',async()=>{
+    if (presenting) {leavePresentation();return;}
+    setPresentation(true);
+    const fullscreen=face.requestFullscreen??face.webkitRequestFullscreen;
+    if (fullscreen) {
+      try {
+        await fullscreen.call(face);
+        if (!presenting) leavePresentation();
+      } catch { /* The expanded in-page view is already active. */ }
+    }
+  });
+  function fullscreenChanged() {
+    const element=document.fullscreenElement??document.webkitFullscreenElement;
+    if (element===face) nativeFullscreen=true;
+    else if (nativeFullscreen) {nativeFullscreen=false;if(presenting)setPresentation(false);}
+  }
+  for (const event of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(event,fullscreenChanged);
+  face.addEventListener('keydown',event=>{
+    if (!presenting) return;
+    if (event.key==='Escape') {event.preventDefault();leavePresentation();}
+    if (event.key==='Tab') {
+      const buttons=[...face.querySelectorAll('button')].filter(button=>!button.disabled&&button.getClientRects().length);
+      const first=buttons[0],last=buttons.at(-1);
+      if (event.shiftKey&&document.activeElement===first) { event.preventDefault();last.focus(); }
+      if (!event.shiftKey&&document.activeElement===last) { event.preventDefault();first.focus(); }
+    }
+  });
+  window.addEventListener('hashchange',()=>{if(panel.hidden&&presenting)leavePresentation();reconcile();});
+  window.addEventListener('pageshow',()=>{reconcile();void refreshWake();});
+  document.addEventListener('visibilitychange',()=>{reconcile();void refreshWake();});
+  reconcile();
+}
+initialiseCountdown();
 </script>
 </body>
 </html>

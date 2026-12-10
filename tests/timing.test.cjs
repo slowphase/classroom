@@ -3,7 +3,7 @@ const test = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const {createClock,createStopwatch,formatStopwatch,lapRecords,lapTransfer}=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../timing-engine.js'),'utf8')+'\ntiming');
+const {createClock,createStopwatch,formatStopwatch,lapRecords,lapTransfer,parseDuration,createCountdown,formatCountdown}=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../timing-engine.js'),'utf8')+'\ntiming');
 const plain=value=>JSON.parse(JSON.stringify(value));
 
 test('stopwatch starts, pauses, resumes and resets without timer callbacks',()=>{
@@ -46,4 +46,42 @@ test('timer clock bridges sleep, callback throttling and a backward wall-clock a
   assert.equal(now(),12500);
   mono+=5000;wall+=5000;
   assert.equal(now(),17500);
+});
+
+test('countdown uses the deadline through sparse callbacks and stops at zero',()=>{
+  let time=0;
+  const countdown=createCountdown(()=>time);
+  assert.equal(countdown.start(30000),true);
+  time=25020;
+  assert.deepEqual(plain(countdown.state()),{phase:'running',duration:30000,remaining:4980});
+  time+=7500;
+  assert.deepEqual(plain(countdown.state()),{phase:'expired',duration:30000,remaining:0});
+  countdown.resume();
+  assert.equal(countdown.state().phase,'expired');
+});
+test('pause preserves exact remaining time, restart uses a fresh deadline and reset clears state',()=>{
+  let time=0;
+  const countdown=createCountdown(()=>time);
+  assert.equal(countdown.start(0),false);
+  countdown.start(5000);time=1499;countdown.pause();
+  time=6000;
+  assert.equal(countdown.state().remaining,3501);
+  countdown.resume();time=9500;
+  assert.equal(countdown.state().remaining,1);
+  assert.equal(formatCountdown(countdown.state().remaining),'00:01');
+  time++;
+  countdown.pause();
+  assert.equal(countdown.state().phase,'expired');
+  countdown.start(countdown.state().duration);
+  assert.equal(countdown.state().remaining,5000);
+  countdown.reset();
+  assert.deepEqual(plain(countdown.state()),{phase:'ready',duration:0,remaining:0});
+});
+test('custom durations validate each field and show hours without truncation',()=>{
+  assert.equal(parseDuration('1','2','3'),3723000);
+  assert.equal(parseDuration('','0','30'),30000);
+  assert.equal(parseDuration('99','59','59'),359999000);
+  for (const invalid of [['0','60','0'],['0','0','-1'],['1.5','0','0'],['100','0','0']]) assert.throws(()=>parseDuration(...invalid),/whole/);
+  assert.equal(formatCountdown(3723000),'01:02:03');
+  assert.equal(formatCountdown(0),'00:00');
 });

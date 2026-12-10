@@ -53,5 +53,42 @@ const timing = (() => {
     const column=measurement==='total'?2:1;
     return {labels:[header[0],header[column]],rows:rows.map(row=>[row[0],row[column]])};
   }
-  return {createClock,createStopwatch,formatStopwatch,lapRecords,lapTransfer};
+  function parseDuration(hours,minutes,seconds) {
+    const limits=[99,59,59];
+    const parts=[hours,minutes,seconds].map((raw,index)=>{
+      const text=String(raw).trim();
+      if (!/^\d*$/.test(text)||Number(text)>limits[index]) throw new RangeError('Use whole hours (0–99), minutes (0–59) and seconds (0–59).');
+      return Number(text);
+    });
+    return (parts[0]*3600+parts[1]*60+parts[2])*1000;
+  }
+  function createCountdown(now = createClock()) {
+    let phase='ready',duration=0,remaining=0,deadline=0;
+    function state() {
+      if (phase==='running') {
+        remaining=Math.max(0,deadline-now());
+        if (!remaining) phase='expired';
+      }
+      return {phase,duration,remaining};
+    }
+    return {
+      start(ms) {
+        if (!Number.isInteger(ms)||ms<=0||ms>359999000) return false;
+        duration=remaining=ms;
+        deadline=now()+ms;
+        phase='running';
+        return true;
+      },
+      pause() { if (state().phase==='running') phase='paused'; },
+      resume() { if (phase==='paused') {deadline=now()+remaining;phase='running';} },
+      reset() {phase='ready';duration=remaining=deadline=0;},
+      state
+    };
+  }
+  function formatCountdown(ms) {
+    const total=Math.ceil(ms/1000), hours=Math.floor(total/3600);
+    const pair=value=>String(value).padStart(2,'0');
+    return (hours?pair(hours)+':':'')+pair(Math.floor(total/60)%60)+':'+pair(total%60);
+  }
+  return {createClock,createStopwatch,formatStopwatch,lapRecords,lapTransfer,parseDuration,createCountdown,formatCountdown};
 })();
