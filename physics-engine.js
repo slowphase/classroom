@@ -2,14 +2,38 @@
 
 // Units are decimal exponents, or explicit scale factors, relative to the working unit.
 const physics = (() => {
-  const forceUnits = {'µN':-6, mN:-3, N:0, kN:3};
-  const lengthUnits = {mm:-3, cm:-2, m:0, km:3};
-  const microscopeUnits={nm:-9,'µm':-6,mm:-3,cm:-2,m:0};
-  const speedUnits = {'cm/s':-2, 'm/s':0, 'km/h':{factor:1/3.6}};
-  const accelerationUnits = {'mm/s²':-3, 'cm/s²':-2, 'm/s²':0};
-  const timeUnits = {'µs':-6, ms:-3, s:0, min:{factor:60}, h:{factor:3600}};
-  const energyUnits = {mJ:-3, J:0, kJ:3, MJ:6, Wh:{factor:3600}, kWh:{factor:3600000}};
-  const powerUnits = {mW:-3, W:0, kW:3, MW:6};
+  const lengthUnits = {nm:-9,'µm':-6,mm:-3,cm:-2,dm:-1,m:0,km:3};
+  const forceUnits = {'µN':-6,mN:-3,N:0,kN:3,MN:6};
+  const speedUnits = {'cm/s':-2,'m/s':0,'km/s':3,'km/h':{factor:1/3.6}};
+  const accelerationUnits = {'mm/s²':-3,'cm/s²':-2,'m/s²':0,'km/s²':3};
+  const timeUnits = {ns:-9,'µs':-6,ms:-3,s:0,min:{factor:60},h:{factor:3600},d:{factor:86400}};
+  const energyUnits = {'µJ':-6,mJ:-3,J:0,kJ:3,MJ:6,GJ:9,Wh:{factor:3600},kWh:{factor:3600000}};
+  const powerUnits = {'µW':-6,mW:-3,W:0,kW:3,MW:6,GW:9};
+  const absoluteTemperatureUnits = {K:{factor:1,anchor:273.15,min:0},'°C':{factor:1,anchor:0,min:-273.15},'°F':{factor:5/9,anchor:32,min:-459.67}};
+  const differenceUnits = {mK:-3,K:0,'°C':0,'°F':{factor:5/9}};
+  const powerUnitsForLength = power => Object.fromEntries(Object.entries(lengthUnits).map(([unit,exponent]) =>
+    [unit + (power === 2 ? '²' : '³'),exponent * power]));
+  const conversionCategories = {
+    length:{label:'Length',si:'m',units:lengthUnits},
+    mass:{label:'Mass',si:'kg',units:{ng:-12,'µg':-9,mg:-6,cg:-5,g:-3,kg:0,t:3}},
+    time:{label:'Time',si:'s',units:timeUnits},
+    area:{label:'Area',si:'m²',units:{...powerUnitsForLength(2),ha:4}},
+    volume:{label:'Volume',si:'m³',units:{...powerUnitsForLength(3),'µL':-9,mL:-6,cL:-5,L:-3,kL:0}},
+    speed:{label:'Speed',si:'m/s',units:speedUnits},
+    acceleration:{label:'Acceleration',si:'m/s²',units:accelerationUnits},
+    temperature:{label:'Temperature (absolute)',si:'K',units:absoluteTemperatureUnits},
+    temperatureChange:{label:'Temperature difference',si:'K',units:differenceUnits},
+    force:{label:'Force',si:'N',units:forceUnits},
+    pressure:{label:'Pressure',si:'Pa',units:{Pa:0,hPa:2,kPa:3,MPa:6,GPa:9,bar:5,atm:{factor:101325}}},
+    energy:{label:'Energy',si:'J',units:energyUnits},
+    power:{label:'Power',si:'W',units:powerUnits},
+    density:{label:'Density',si:'kg/m³',units:{'kg/m³':0,'g/cm³':3,'g/mL':3,'kg/L':3,'g/L':0}},
+    frequency:{label:'Frequency',si:'Hz',units:{mHz:-3,Hz:0,kHz:3,MHz:6,GHz:9}},
+    current:{label:'Electric current',si:'A',units:{nA:-9,'µA':-6,mA:-3,A:0,kA:3}},
+    voltage:{label:'Potential difference',si:'V',units:{nV:-9,'µV':-6,mV:-3,V:0,kV:3,MV:6}},
+    resistance:{label:'Electrical resistance',si:'Ω',units:{mΩ:-3,Ω:0,kΩ:3,MΩ:6,GΩ:9}},
+    amount:{label:'Amount of substance',si:'mol',units:{nmol:-9,'µmol':-6,mmol:-3,mol:0,kmol:3}}
+  };
   function quantity(name, symbol, si, units, domain = {}) {
     return {name,symbol:typeof symbol === 'string' ? [symbol] : symbol,si,units,...domain};
   }
@@ -17,14 +41,14 @@ const physics = (() => {
   const positive = {minimum:0,strictMinimum:true};
   const quantities = {
     magnification: quantity('Magnification','M','ratio',{ratio:0},positive),
-    imageSize: quantity('Image size',['s','image'],'m',microscopeUnits,{...positive,defaultUnit:'mm'}),
-    actualSize: quantity('Actual size',['s','actual'],'m',microscopeUnits,{...positive,defaultUnit:'µm'}),
+    imageSize: quantity('Image size',['s','image'],'m',lengthUnits,{...positive,defaultUnit:'mm'}),
+    actualSize: quantity('Actual size',['s','actual'],'m',lengthUnits,{...positive,defaultUnit:'µm'}),
     force: quantity('Net force',['F','net'],'N',forceUnits,{plainSymbol:'Fₙₑₜ'}),
-    mass: quantity('Mass','m','kg',{mg:-6,g:-3,kg:0,t:3},positive),
+    mass: quantity('Mass','m','kg',conversionCategories.mass.units,positive),
     acceleration: quantity('Acceleration','a','m/s²',accelerationUnits),
-    voltage: {name:'Voltage', symbol:['V'], si:'V', units:{'µV':-6, mV:-3, V:0, kV:3}},
-    current: {name:'Current', symbol:['I'], si:'A', units:{'µA':-6, mA:-3, A:0, kA:3}},
-    resistance: {name:'Resistance', symbol:['R'], si:'Ω', units:{'mΩ':-3, 'Ω':0, 'kΩ':3, 'MΩ':6}, minimum:0},
+    voltage: {name:'Voltage', symbol:['V'], si:'V', units:conversionCategories.voltage.units},
+    current: {name:'Current', symbol:['I'], si:'A', units:conversionCategories.current.units},
+    resistance: {name:'Resistance', symbol:['R'], si:'Ω', units:conversionCategories.resistance.units, minimum:0},
     speed: quantity('Speed','v','m/s',speedUnits,nonnegative),
     distance: quantity('Distance','d','m',lengthUnits,nonnegative),
     displacement: quantity('Displacement','s','m',lengthUnits),
@@ -34,8 +58,8 @@ const physics = (() => {
     velocity: quantity('Velocity','v','m/s',speedUnits),
     gravity: quantity('Gravitational acceleration','g','m/s²',accelerationUnits,{...nonnegative,initialValue:'9.81'}),
     weight: quantity('Weight (magnitude)',['F','g'],'N',forceUnits,{...nonnegative,plainSymbol:'Fᵍ'}),
-    density: quantity('Density','ρ','kg/m³',{'kg/m³':0,'g/cm³':3,'g/mL':3,'kg/L':3},positive),
-    volume: quantity('Volume','V','m³',{'mm³':-9,'cm³':-6,mL:-6,L:-3,'m³':0},positive),
+    density: quantity('Density','ρ','kg/m³',conversionCategories.density.units,positive),
+    volume: quantity('Volume','V','m³',conversionCategories.volume.units,positive),
     momentum: quantity('Momentum','p','kg·m/s',{'g·m/s':-3,'kg·m/s':0,'N·s':0}),
     changeMomentum: quantity('Change in momentum','Δp','kg·m/s',{'g·m/s':-3,'kg·m/s':0,'N·s':0}),
     impulse: quantity('Impulse','J','N·s',{'mN·s':-3,'N·s':0,'kN·s':3,'kg·m/s':0}),
@@ -49,15 +73,15 @@ const physics = (() => {
     power: quantity('Power','P','W',powerUnits),
     electricalEnergy: quantity('Electrical energy','E','J',energyUnits),
     waveSpeed: quantity('Wave speed','v','m/s',speedUnits,positive),
-    frequency: quantity('Frequency','f','Hz',{mHz:-3,Hz:0,kHz:3,MHz:6,GHz:9},positive),
-    wavelength: quantity('Wavelength','λ','m',{nm:-9,'µm':-6,...lengthUnits},positive),
+    frequency: quantity('Frequency','f','Hz',conversionCategories.frequency.units,positive),
+    wavelength: quantity('Wavelength','λ','m',lengthUnits,positive),
     period: quantity('Period','T','s',timeUnits,positive),
-    pressure: quantity('Pressure','p','Pa',{Pa:0,kPa:3,MPa:6,bar:5},nonnegative),
+    pressure: quantity('Pressure','p','Pa',conversionCategories.pressure.units,nonnegative),
     normalForce: quantity('Normal force (magnitude)','F','N',forceUnits,nonnegative),
-    area: quantity('Area','A','m²',{'mm²':-6,'cm²':-4,'m²':0},positive),
+    area: quantity('Area','A','m²',conversionCategories.area.units,positive),
     heat: quantity('Thermal energy transferred','Q','J',energyUnits),
     specificHeat: quantity('Specific heat capacity','c','J/(kg·K)',{'J/(kg·K)':0,'kJ/(kg·K)':3,'J/(g·°C)':3},positive),
-    temperatureChange: quantity('Temperature change','ΔT','K',{K:0,'°C':0,'°F':{factor:5/9}}),
+    temperatureChange: quantity('Temperature change','ΔT','K',differenceUnits),
     efficiency: quantity('Efficiency','η','ratio',{'%':-2,ratio:0},{...nonnegative,maximum:1,defaultUnit:'%'}),
     usefulEnergy: quantity('Useful energy output',['E','useful'],'J',energyUnits,nonnegative),
     inputEnergy: quantity('Total energy input',['E','in'],'J',energyUnits,positive)
@@ -224,21 +248,35 @@ const physics = (() => {
     return finite(Number(input), /[1-9]/.test(significand));
   }
 
-  function convert(value, quantity, from, to) {
-    const units = quantities[quantity]?.units;
+  function unitPair(quantity, from, to) {
+    const units = (Object.hasOwn(conversionCategories,quantity) ? conversionCategories[quantity] : quantities[quantity])?.units;
     if (!units || !Object.hasOwn(units, from) || !Object.hasOwn(units, to)) {
       throw new SolverError('unit', 'Select units for the same physical quantity.');
     }
+    return [units[from],units[to]];
+  }
+  const scaleFor = unit => typeof unit === 'number' ? 10 ** unit : unit.factor;
+  function conversionRule(quantity, from, to) {
+    const [source,target] = unitPair(quantity,from,to);
+    return {factor:scaleFor(source)/scaleFor(target),sourceOffset:-(source.anchor || 0) || 0,targetOffset:target.anchor ?? 0};
+  }
+  function convert(value, quantity, from, to) {
+    const [source,target] = unitPair(quantity,from,to);
     finite(value);
-    if (value === 0 || from === to) return value === 0 ? 0 : value;
-    const source = units[from];
-    const target = units[to];
-    if (typeof source === 'object' || typeof target === 'object') {
-      const scale = unit => typeof unit === 'object' ? unit.factor : 10 ** unit;
-      return finite(value * (scale(source) / scale(target)), true);
+    if (quantity === 'temperature') {
+      if (value < source.min) throw new SolverError('physical','Absolute temperatures cannot be below absolute zero.');
+      if (from === to) return finite(value);
+      if (value === source.min) return target.min;
+      return finite(Math.max(target.min,(value-source.anchor)*(source.factor/target.factor)+target.anchor));
     }
-    const [significand, exponent] = value.toExponential().split('e');
-    return finite(Number(significand + 'e' + (Number(exponent) + source - target)), true);
+    if (from === to) return finite(value);
+    if (typeof source === 'number' && typeof target === 'number') {
+      if (value === 0) return 0;
+      const [significand, exponent] = value.toExponential().split('e');
+      return finite(Number(significand + 'e' + (Number(exponent) + source - target)), true);
+    }
+    const factor=scaleFor(source)/scaleFor(target);
+    return finite(value*factor,value!==0);
   }
 
   function validateQuantity(quantity, value, isResult = false) {
@@ -360,5 +398,5 @@ const physics = (() => {
     return exponent >= 6 || exponent < -3 ? clean + 'e' + exponent : String(Number(clean + 'e' + exponent));
   }
 
-  return {quantities,equations,topics,magnification,parseNumber,convert,evaluate,solve,formatNumber};
+  return {quantities,equations,topics,magnification,parseNumber,convert,conversionCategories,conversionRule,evaluate,solve,formatNumber};
 })();

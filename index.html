@@ -238,6 +238,10 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
           <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 6 6m0-6-6 6m11 0v-7l-2 2m6 3 3-3-3-2m3 5h-3"/></svg>
           <span><strong>Scientific notation and significant figures</strong><small>Convert powers of ten and round measurements.</small></span>
         </a>
+        <a class="tool-tile" href="#unit-converter" data-panel="converter-panel">
+          <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4M8 7v3m4-3v2m4-2v3"/></svg>
+          <span><strong>Unit converter</strong><small>Convert scientific measurements and see the working.</small></span>
+        </a>
       </div>
     </section>
     <section class="tool-group">
@@ -358,6 +362,22 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
     <div class="pane plot-pane">
       <h2>Result</h2>
       <div id="notation-result" aria-live="polite"></div>
+    </div>
+  </section>
+  <section id="converter-panel" aria-label="Unit converter" class="board" hidden>
+    <div class="pane">
+      <div class="heading"><h2>Measurement</h2></div>
+      <div class="chem-form">
+        <label>Physical quantity<select id="converter-quantity"></select></label>
+        <label>Value<input id="converter-value" autocomplete="off" spellcheck="false" maxlength="256" placeholder="e.g. 2.5e−3"></label>
+        <div class="control-grid"><label>From<select id="converter-from"></select></label><label>To<select id="converter-to"></select></label></div>
+        <div class="actions"><button type="button" id="converter-swap">Swap units</button><button type="button" id="converter-copy" disabled>Copy result</button><button type="button" id="converter-clear">Clear</button></div>
+      </div>
+    </div>
+    <div class="pane plot-pane">
+      <div class="heading"><h2>Conversion</h2></div>
+      <ol class="physics-steps" id="converter-steps"></ol>
+      <p class="status" id="converter-status" role="status"></p>
     </div>
   </section>
   <section id="magnification-panel" aria-label="Magnification calculator" class="board" hidden>
@@ -489,7 +509,7 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
   </section>
   <footer class="footer"><a href="https://github.com/slowphase/classroom">Source on GitHub</a></footer>
 </main>
-<script src="./physics-engine.js?v=6"></script>
+<script src="./physics-engine.js?v=7"></script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
@@ -2371,6 +2391,85 @@ notationMode.addEventListener('change',()=>{
 for (const id of ['notation-value','notation-precision']) byId(id).addEventListener('input',renderNotation);
 byId('notation-form').addEventListener('submit',event=>{event.preventDefault();renderNotation();});
 renderNotation();
+function initialiseConverter() {
+  const quantity=byId('converter-quantity'), input=byId('converter-value');
+  const from=byId('converter-from'), to=byId('converter-to');
+  const steps=byId('converter-steps'), status=byId('converter-status'), copy=byId('converter-copy');
+  if (typeof physics==='undefined'||!physics.conversionCategories) {
+    status.textContent='The conversion engine could not load. Refresh the page and try again.';
+    return;
+  }
+  let resultText='';
+  const categories=physics.conversionCategories;
+  const choices=new Map();
+  for (const [key,item] of Object.entries(categories)) quantity.add(new Option(item.label,key));
+  function fillUnits() {
+    const {units,si}=categories[quantity.value];
+    const [source,target]=choices.get(quantity.value)??[si,Object.keys(units).find(unit=>unit!==si)];
+    for (const [select,selected] of [[from,source],[to,target]]) {
+      select.replaceChildren(...Object.keys(units).map(unit=>new Option(unit,unit)));
+      select.value=selected;
+    }
+    render();
+  }
+  function render() {
+    const key=quantity.value, source=from.value, target=to.value;
+    choices.set(key,[source,target]);
+    steps.replaceChildren();
+    input.removeAttribute('aria-invalid');
+    copy.disabled=true;
+    resultText='';
+    if (!input.value.trim()) { status.textContent='Enter a measurement to convert.'; return; }
+    try {
+      const decimal=parseMeasurementDecimal(input.value);
+      const scientific=measurementScientific(decimal);
+      const value=physics.parseNumber(scientific.coefficient.replace('−','-')+'e'+scientific.exponent);
+      const converted=physics.convert(value,key,source,target);
+      const rule=physics.conversionRule(key,source,target);
+      const step=(name,expression,result=false)=>physicsStep(name,[expression],result,steps);
+      const unitLabel=unit=>key==='temperatureChange'?'Δ '+unit:unit;
+      const measurement=(number,unit)=>physicsMeasurement(number,unitLabel(unit));
+      const part=(left,operator,right)=>math('mrow',left,math('mo',operator),right);
+      const plusOffset=(arg,offset)=>part(arg,offset<0?'−':'+',physicsNumber(Math.abs(offset)));
+      const shifted=arg=>rule.sourceOffset ? math('mrow',math('mo','('),plusOffset(arg,rule.sourceOffset),math('mo',')')):arg;
+      const expression=arg=>{
+        const scaled=rule.factor===1?shifted(arg):part(shifted(arg),'×',physicsNumber(rule.factor));
+        return rule.targetOffset?plusOffset(scaled,rule.targetOffset):scaled;
+      };
+      step('Original measurement',math('math',measurement(value,source)));
+      const changingScale=source!==target&&(rule.sourceOffset||rule.targetOffset);
+      const factorRounded=Number(physics.formatNumber(rule.factor))!==rule.factor;
+      const equality=factorRounded?'≈':'=';
+      if (changingScale) {
+        step('Temperature conversion equation',math('math',math('msub',math('mi','T'),math('mtext',target)),math('mo',equality),expression(math('msub',math('mi','T'),math('mtext',source)))));
+      } else {
+        step('Conversion factor',math('math',measurement(1,source),math('mo',equality),measurement(rule.factor,target)));
+      }
+      if(source!==target) step('Substitute the value',math('math',expression(physicsNumber(value)),math('mo',equality),measurement(converted,target)));
+      step('Converted measurement',math('math',measurement(converted,target)),true);
+      resultText=physics.formatNumber(converted)+' '+target+(key==='temperatureChange'?' temperature difference':'');
+      status.textContent='';
+      copy.disabled=false;
+    } catch(error) {
+      input.setAttribute('aria-invalid','true');
+      status.textContent=error.message;
+    }
+  }
+  quantity.addEventListener('change',fillUnits);
+  for (const select of [from,to]) select.addEventListener('change',render);
+  input.addEventListener('input',render);
+  byId('converter-swap').addEventListener('click',()=>{
+    [from.value,to.value]=[to.value,from.value];
+    render();
+  });
+  byId('converter-clear').addEventListener('click',()=>{input.value='';render();input.focus();});
+  copy.addEventListener('click',async()=>{
+    try { await navigator.clipboard.writeText(resultText);status.textContent='Result copied.'; }
+    catch { status.textContent='Clipboard access is unavailable. Select the displayed result to copy it.'; }
+  });
+  fillUnits();
+}
+initialiseConverter();
 </script>
 </body>
 </html>
