@@ -255,6 +255,15 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
         </a>
       </div>
     </section>
+    <section class="tool-group">
+      <h2>Biology</h2>
+      <div class="tool-grid">
+        <a class="tool-tile" href="#magnification-calculator" data-panel="magnification-panel">
+          <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 4 2-4 7-4-2zM12 11a5 5 0 0 1 2 9M5 20h14M5 14h7m-4 0v3"/></svg>
+          <span><strong>Magnification calculator</strong><small>Find magnification, image size or actual size.</small></span>
+        </a>
+      </div>
+    </section>
   </section>
   <header id="tool-heading" class="tool-heading" hidden>
     <a href="#home">‹ All tools</a>
@@ -318,6 +327,22 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
         <label id="analyser-absolute-label" hidden>Known absolute uncertainty<input id="analyser-absolute" inputmode="decimal"></label>
       </div>
       <div id="analyser-uncertainty" class="status" role="status"></div>
+    </div>
+  </section>
+  <section id="magnification-panel" aria-label="Magnification calculator" class="board" hidden>
+    <div class="pane">
+      <div class="heading"><h2>Microscope measurements</h2></div>
+      <form id="magnification-form" class="chem-form">
+        <label>Find<select id="magnification-unknown"><option value="magnification">Magnification</option><option value="imageSize">Image size</option><option value="actualSize">Actual size</option></select></label>
+        <div id="magnification-fields"></div>
+        <label id="magnification-output-label" hidden>Output unit<select id="magnification-output"></select></label>
+        <div class="actions"><button type="submit" class="primary">Calculate</button><button type="button" id="magnification-example">Load example</button></div>
+      </form>
+    </div>
+    <div class="pane plot-pane">
+      <div class="heading"><h2>Working</h2></div>
+      <ol id="magnification-steps" class="physics-steps"></ol>
+      <p id="magnification-status" class="status" role="status"></p>
     </div>
   </section>
   <section id="chem-panel" aria-label="Equation balancer" class="board" hidden>
@@ -433,7 +458,7 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
   </section>
   <footer class="footer"><a href="https://github.com/slowphase/classroom">Source on GitHub</a></footer>
 </main>
-<script src="./physics-engine.js?v=5"></script>
+<script src="./physics-engine.js?v=6"></script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
@@ -1975,7 +2000,7 @@ function physicsExpression(tree, values) {
     }
   }
 }
-function physicsStep(label, expressions, result = false) {
+function physicsStep(label, expressions, result = false, list = physicsSteps) {
   const step = create('li');
   step.className = 'physics-step' + (result ? ' is-result' : '');
   step.append(create('h3',label));
@@ -1985,7 +2010,7 @@ function physicsStep(label, expressions, result = false) {
     line.append(expression);
     step.append(line);
   }
-  physicsSteps.append(step);
+  list.append(step);
 }
 function fillPhysicsUnits(select, quantity, unit) {
   select.replaceChildren(...Object.keys(quantity.units).map(name => new Option(name,name)));
@@ -2141,6 +2166,84 @@ renderFormulaMass();
 refreshIonSelection();
 showRoute();
 initialisePhysicsControls();
+function initialiseMagnification() {
+  const status=byId('magnification-status');
+  if (typeof physics==='undefined'||!physics.magnification) {
+    status.textContent='The measurement engine could not load. Refresh the page and try again.';
+    return;
+  }
+  const unknown=byId('magnification-unknown'), output=byId('magnification-output');
+  const fields=byId('magnification-fields'), steps=byId('magnification-steps');
+  const {forms}=physics.magnification;
+  const keys=Object.keys(forms);
+  const values=Object.fromEntries(keys.map(key=>[key,{value:'',unit:physics.quantities[key].defaultUnit??'ratio'}]));
+  const outputUnits={};
+  const equal=(key,tree,numbers)=>math('math',physicsSymbol(key),math('mo','='),physicsExpression(tree,numbers));
+  const step=(label,expressions,result=false)=>physicsStep(label,expressions,result,steps);
+  const solutionMeasure=(value,unit)=>unit==='ratio'?math('mrow',math('mo','×'),physicsNumber(value)):physicsMeasurement(value,unit);
+  function showWorking(result) {
+    const key=unknown.value;
+    status.textContent='';
+    steps.replaceChildren();
+    step('Original equation',[equal('magnification',forms.magnification)]);
+    if (key!=='magnification') step('Rearranged equation',[equal(key,forms[key])]);
+    if (!result) return;
+    if (result.conversions.length) step('Convert sizes to metres',result.conversions.map(({key:quantity,value,from,siValue,to})=>
+      math('math',physicsSymbol(quantity),math('mo','='),physicsMeasurement(value,from),math('mo','='),physicsMeasurement(siValue,to))));
+    step('Substitute the measurements',[equal(key,forms[key],result.values)]);
+    if (output.value!==physics.quantities[key].si) step('Convert to the requested unit',[
+      math('math',physicsMeasurement(result.siResult,physics.quantities[key].si),math('mo','='),physicsMeasurement(result.result,output.value))
+    ]);
+    step('Result',[math('math',physicsSymbol(key),math('mo','='),solutionMeasure(result.result,output.value))],true);
+    status.textContent=physics.quantities[key].name+': '+(output.value==='ratio'?'×'+physics.formatNumber(result.result):physics.formatNumber(result.result)+' '+output.value);
+  }
+  function showFields() {
+    const target=physics.quantities[unknown.value];
+    fillPhysicsUnits(output,target,outputUnits[unknown.value]??target.defaultUnit??target.si);
+    byId('magnification-output-label').hidden=target.si==='ratio';
+    fields.replaceChildren();
+    for (const key of keys) {
+      if (key===unknown.value) continue;
+      const quantity=physics.quantities[key], draft=values[key];
+      const input=create('input');
+      input.id='microscope-value-'+key;
+      input.value=draft.value;input.autocomplete='off';input.maxLength=48;
+      const label=create('label');label.append(quantity.name,input);
+      const row=create('div');row.className='control-grid';row.append(label);
+      if (quantity.si!=='ratio') {
+        const unit=create('select');
+        fillPhysicsUnits(unit,quantity,draft.unit);
+        unit.addEventListener('change',()=>{draft.unit=unit.value;showWorking();});
+        const unitLabel=create('label');unitLabel.append(quantity.name+' unit',unit);row.append(unitLabel);
+      } else input.placeholder='e.g. 400';
+      input.addEventListener('input',()=>{draft.value=input.value;input.removeAttribute('aria-invalid');showWorking();});
+      fields.append(row);
+    }
+    showWorking();
+  }
+  function calculate() {
+    fields.querySelectorAll('[aria-invalid]').forEach(input=>input.removeAttribute('aria-invalid'));
+    try {
+      const inputs={...values,magnification:{...values.magnification,value:values.magnification.value.trim().replace(/^[×x]\s*/i,'')}};
+      showWorking(physics.solve('magnification',unknown.value,inputs,output.value));
+    } catch(error) {
+      showWorking(); status.textContent=error.message;
+      const input=byId('microscope-value-'+error.field);
+      input?.setAttribute('aria-invalid','true');input?.focus();
+    }
+  }
+  unknown.addEventListener('change',showFields);
+  output.addEventListener('change',()=>{outputUnits[unknown.value]=output.value;showWorking();});
+  byId('magnification-form').addEventListener('submit',event=>{event.preventDefault();calculate();});
+  byId('magnification-example').addEventListener('click',()=>{
+    Object.assign(values.imageSize,{value:'40',unit:'mm'});
+    Object.assign(values.actualSize,{value:'100',unit:'µm'});
+    values.magnification.value='400';
+    showFields();calculate();
+  });
+  showFields();
+}
+initialiseMagnification();
 </script>
 </body>
 </html>

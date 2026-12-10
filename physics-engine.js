@@ -4,6 +4,7 @@
 const physics = (() => {
   const forceUnits = {'µN':-6, mN:-3, N:0, kN:3};
   const lengthUnits = {mm:-3, cm:-2, m:0, km:3};
+  const microscopeUnits={nm:-9,'µm':-6,mm:-3,cm:-2,m:0};
   const speedUnits = {'cm/s':-2, 'm/s':0, 'km/h':{factor:1/3.6}};
   const accelerationUnits = {'mm/s²':-3, 'cm/s²':-2, 'm/s²':0};
   const timeUnits = {'µs':-6, ms:-3, s:0, min:{factor:60}, h:{factor:3600}};
@@ -15,6 +16,9 @@ const physics = (() => {
   const nonnegative = {minimum:0};
   const positive = {minimum:0,strictMinimum:true};
   const quantities = {
+    magnification: quantity('Magnification','M','ratio',{ratio:0},positive),
+    imageSize: quantity('Image size',['s','image'],'m',microscopeUnits,{...positive,defaultUnit:'mm'}),
+    actualSize: quantity('Actual size',['s','actual'],'m',microscopeUnits,{...positive,defaultUnit:'µm'}),
     force: quantity('Net force',['F','net'],'N',forceUnits,{plainSymbol:'Fₙₑₜ'}),
     mass: quantity('Mass','m','kg',{mg:-6,g:-3,kg:0,t:3},positive),
     acceleration: quantity('Acceleration','a','m/s²',accelerationUnits),
@@ -57,6 +61,14 @@ const physics = (() => {
     efficiency: quantity('Efficiency','η','ratio',{'%':-2,ratio:0},{...nonnegative,maximum:1,defaultUnit:'%'}),
     usefulEnergy: quantity('Useful energy output',['E','useful'],'J',energyUnits,nonnegative),
     inputEnergy: quantity('Total energy input',['E','in'],'J',energyUnits,positive)
+  };
+  const magnification = {
+    original:'magnification',
+    forms:{
+      magnification:['divide','imageSize','actualSize'],
+      imageSize:['multiply','magnification','actualSize'],
+      actualSize:['divide','imageSize','magnification']
+    }
   };
   const equations = {
     newton: {
@@ -296,7 +308,7 @@ const physics = (() => {
   }
 
   function solve(equationId, unknown, inputs, outputUnit) {
-    const equation = equations[equationId];
+    const equation = equationId === 'magnification' ? magnification : equations[equationId];
     if (!equation || !Object.hasOwn(equation.forms, unknown)) throw new SolverError('equation', 'Choose an equation and an unknown quantity.');
     const values = {};
     const conversions = [];
@@ -348,5 +360,5 @@ const physics = (() => {
     return exponent >= 6 || exponent < -3 ? clean + 'e' + exponent : String(Number(clean + 'e' + exponent));
   }
 
-  return {quantities,equations,topics,parseNumber,convert,evaluate,solve,formatNumber};
+  return {quantities,equations,topics,magnification,parseNumber,convert,evaluate,solve,formatNumber};
 })();
