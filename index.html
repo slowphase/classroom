@@ -79,6 +79,18 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .plot-controls label{flex:1;min-width:8rem}
 .plot-frame{background:var(--graph-bg);padding:.45rem}
 .plot-frame svg{width:100%;height:auto;display:block;overflow:visible;font-family:system-ui,sans-serif}
+.control-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.55rem;margin-block:.65rem}
+.axis-settings{min-width:0;border:1px solid var(--line);border-radius:.4rem;margin:0;padding:.35rem .55rem}
+.check-label{display:flex;align-items:center;gap:.45rem;min-height:44px}
+.check-label input{min-height:0;width:auto;accent-color:var(--accent)}
+.graph-options{margin:.55rem 0;color:var(--ink)}
+.graph-options summary{min-height:44px;display:list-item;padding:.55rem 0;cursor:pointer}
+#graph-panel .data td:last-child{width:2.8rem}
+#graph-panel .data button{padding:.2rem .55rem}
+.graph-actions{margin-block:.55rem}
+.gradient-panel{margin-top:.65rem;border-top:1px solid var(--line)}
+.gradient-panel input[type=range]{padding:0;accent-color:var(--accent)}
+.gradient-panel math{font-size:1.12rem}
 .plot-frame text{fill:var(--muted);font-size:12px}
 .plot-frame .axis-label{fill:var(--ink);font-weight:600}
 .fit{color:var(--teal);margin:.7rem 0 0;font-size:1.1rem}
@@ -244,20 +256,36 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
       <div class="heading"><h2>Data</h2><button type="button" id="ticker">Ticker-timer example</button></div>
       <div class="table-scroll"><table class="data" aria-label="Plot data"><thead><tr>
         <th scope="col">Row</th><th scope="col"><label>Column A<input id="column-a" value="Time (s)" maxlength="80"></label></th>
-        <th scope="col"><label>Column B<input id="column-b" value="Velocity (m/s)" maxlength="80"></label></th>
+        <th scope="col"><label>Column B<input id="column-b" value="Velocity (m/s)" maxlength="80"></label></th><th scope="col" style="width:3rem"><span aria-label="Delete row"></span></th>
       </tr></thead><tbody id="rows"></tbody></table></div>
       <div class="actions"><button type="button" id="add-row">Add row</button><button type="button" id="clear-data" class="quiet">Clear values</button></div>
+      <div class="actions graph-actions"><button type="button" id="graph-import">Import CSV</button><input id="graph-file" type="file" accept=".csv,text/csv" hidden><button type="button" id="graph-csv">Export CSV</button></div>
+      <p class="status" id="graph-file-status" role="status"></p>
       <p class="hint">Paste two columns from a spreadsheet into any cell to fill the grid.</p>
     </div>
     <div class="pane plot-pane">
-      <div class="heading"><h2>Plot</h2><button type="button" id="download-graph" disabled>Download SVG</button></div>
+      <div class="heading"><h2>Plot</h2></div><label>Graph title (optional)<input id="graph-title" maxlength="100"></label>
       <div class="plot-controls">
         <label>Independent variable (x)<select id="x-column"><option value="0">Time (s)</option><option value="1">Velocity (m/s)</option></select></label>
         <label>Plot type<select id="plot-mode"><option value="scatter">Scatter</option><option value="fit" selected>Scatter + line of best fit</option><option value="join">Join the dots</option></select></label>
       </div>
+      <details class="graph-options"><summary>Axis scaling</summary><div class="control-grid">
+        <fieldset class="axis-settings"><legend>Independent axis (x)</legend><label class="check-label"><input id="x-zero" type="checkbox">Include zero in auto scaling</label><div class="control-grid"><label>x minimum<input id="x-min" inputmode="decimal" placeholder="Auto"></label><label>x maximum<input id="x-max" inputmode="decimal" placeholder="Auto"></label></div></fieldset>
+        <fieldset class="axis-settings"><legend>Dependent axis (y)</legend><label class="check-label"><input id="y-zero" type="checkbox">Include zero in auto scaling</label><div class="control-grid"><label>y minimum<input id="y-min" inputmode="decimal" placeholder="Auto"></label><label>y maximum<input id="y-max" inputmode="decimal" placeholder="Auto"></label></div></fieldset>
+      </div></details>
       <div class="plot-frame"><svg id="plot" role="img" aria-label="Data plot"></svg></div>
       <p class="fit" id="fit-result" hidden></p>
       <p class="status" id="graph-status" aria-live="polite"></p>
+      <div id="gradient-panel" class="gradient-panel" hidden>
+        <label class="check-label"><input id="gradient-mode" type="checkbox">Measure gradient with a triangle</label>
+        <div id="gradient-controls" hidden>
+          <div class="control-grid"><label>Point A on fit<input id="gradient-a" type="range" min="0" max="1000" value="200"></label><label>Point B on fit<input id="gradient-b" type="range" min="0" max="1000" value="800"></label></div>
+          <p id="gradient-working"></p>
+          <label class="check-label"><input id="gradient-export" type="checkbox">Include triangle in downloads</label>
+        </div>
+      </div>
+      <div class="actions graph-actions"><button type="button" id="download-graph" disabled>Download SVG</button><button type="button" id="download-png" disabled>Download PNG</button></div>
+      <p id="graph-export-status" class="status" role="status"></p>
     </div>
   </section>
   <section id="chem-panel" aria-label="Equation balancer" class="board" hidden>
@@ -427,7 +455,8 @@ const xColumn = byId('x-column');
 const plot = byId('plot');
 const plotMode = byId('plot-mode');
 const fitResult = byId('fit-result');
-const downloadGraph = byId('download-graph');
+const graphExports = [byId('download-graph'),byId('download-png')];
+let graphState;
 function addRow(values = []) {
   const index = rows.rows.length + 1;
   const row = rows.insertRow();
@@ -443,13 +472,37 @@ function addRow(values = []) {
     input.value = values[column] ?? '';
     row.insertCell().append(input);
   }
+  const remove = create('button','×');
+  remove.type = 'button';
+  remove.addEventListener('click', () => {
+    const focus = row.nextElementSibling ?? row.previousElementSibling;
+    row.remove();
+    updateGraphRowLabels();
+    (focus?.querySelector('button') ?? byId('add-row')).focus();
+    drawPlot();
+  });
+  row.insertCell().append(remove);
+  remove.setAttribute('aria-label','Delete row ' + index);
   byId('add-row').disabled = rows.rows.length >= maxRows;
   return row.querySelector('input');
+}
+function updateGraphRowLabels() {
+  for (const [i,row] of [...rows.rows].entries()) {
+    row.cells[0].textContent = i+1;
+    [...row.querySelectorAll('input')].forEach((input,j) => input.setAttribute('aria-label','Row ' + (i+1) + ', column ' + 'AB'[j]));
+    row.querySelector('button').setAttribute('aria-label','Delete row ' + (i+1));
+  }
+  byId('add-row').disabled = rows.rows.length >= maxRows;
 }
 function loadExample() {
   names[0].value = 'Time (s)';
   names[1].value = 'Velocity (m/s)';
   xColumn.value = '0';
+  byId('graph-title').value = 'Ticker-timer investigation';
+  for (const id of ['x-min','x-max','y-min','y-max']) byId(id).value = '';
+  for (const id of ['x-zero','y-zero','gradient-mode']) byId(id).checked = false;
+  byId('gradient-a').value = '200';
+  byId('gradient-b').value = '800';
   plotMode.value = 'fit';
   rows.replaceChildren();
   for (const point of sample) addRow(point);
@@ -472,20 +525,24 @@ function mathNumber(value) {
   const exponentNode = power < 0 ? math('mrow', math('mo', '−'), math('mn', String(-power))) : math('mn', String(power));
   return [math('mn', coefficient), math('mo', '×'), math('msup', math('mn', '10'), exponentNode)];
 }
-function axis(values, count) {
-  let low = Math.min(...values);
-  let high = Math.max(...values);
+function axis(values, count, options = {}) {
+  let low = Math.min(...values), high = Math.max(...values);
+  if (options.zero) { low = Math.min(low,0); high = Math.max(high,0); }
   if (low === high) {
     const pad = Math.abs(low) * .15 || 1;
     low -= pad;
     high += pad;
   }
-  const raw = (high - low) / count;
+  const raw = ((options.high ?? high) - (options.low ?? low)) / count;
+  if (!(raw > 0)) throw Error('Enter a minimum below the maximum.');
   const power = 10 ** Math.floor(Math.log10(raw));
   const step = power * [1, 2, 2.5, 5, 10].find(size => size >= raw / power);
-  const start = Math.floor(low / step + 1e-10);
-  const end = Math.ceil(high / step - 1e-10);
-  return {low:start * step, high:end * step, ticks:Array.from({length:end - start + 1}, (_,i) => (start + i) * step)};
+  low = options.low ?? Math.floor(low / step + 1e-10) * step;
+  high = options.high ?? Math.ceil(high / step - 1e-10) * step;
+  if (!(low < high)) throw Error('The axis bounds are too close to plot.');
+  const start = Math.ceil(low / step - 1e-10);
+  const end = Math.floor(high / step + 1e-10);
+  return {low:low || 0,high:high || 0,ticks:Array.from({length:Math.min(40,end-start+1)}, (_,i) => (start+i)*step)};
 }
 function regress(points) {
   if (points.length < 2 || points.every(([x]) => x === points[0][0])) return null;
@@ -493,125 +550,262 @@ function regress(points) {
   const meanY = points.reduce((sum,[,y]) => sum + y, 0) / points.length;
   const square = points.reduce((sum,[x]) => sum + (x - meanX) ** 2, 0);
   const cross = points.reduce((sum,[x,y]) => sum + (x - meanX) * (y - meanY), 0);
+  const variation = points.reduce((sum,[,y]) => sum + (y - meanY) ** 2, 0);
   const gradient = cross / square;
-  return {gradient, intercept: meanY - gradient * meanX, meanX, meanY};
+  const rSquared = variation ? Math.min(1,(cross / Math.sqrt(square) / Math.sqrt(variation)) ** 2) : null;
+  return {gradient, intercept: meanY - gradient * meanX, meanX, meanY,rSquared};
 }
+function gradientTriangle(fit, a, b) {
+  const y = x => fit.meanY + fit.gradient * (x - fit.meanX);
+  const dx = b-a;
+  return {a:[a,y(a)],b:[b,y(b)],dx,dy:fit.gradient*dx,gradient:dx ? fit.gradient : null};
+}
+function readCSV(input) {
+  const result = [];
+  let row = [], field = '', state = 'start';
+  const endField = () => { row.push(field.trim()); field = ''; state = 'start'; };
+  const endRow = () => { endField(); if (row.some(Boolean)) result.push(row); row = []; };
+  const text = input.replace(/^\uFEFF/,'').replace(/\r\n?|\n/g,'\n');
+  for (let i=0;i<text.length;i++) {
+    const c=text[i];
+    if (state==='quoted') {
+      if (c==='"' && text[i+1]==='"') { field+='"'; i++; }
+      else if (c==='"') state='closed';
+      else field+=c;
+    } else if (c===',') endField();
+    else if (c==='\n') endRow();
+    else if (state==='closed' && /\s/.test(c)) continue;
+    else if (state==='closed' || (c==='"' && state!=='start')) throw Error('Invalid quote in CSV.');
+    else if (c==='"') state='quoted';
+    else { field+=c; state='plain'; }
+  }
+  if (state==='quoted') throw Error('A quoted CSV field is not closed.');
+  endRow();
+  if (!result.length) throw Error('The CSV has no data.');
+  if (result.some(fields => fields.length !== 2)) throw Error('Each non-blank CSV row must have two fields.');
+  return result;
+}
+function writeCSV(records) {
+  return records.map(row => row.map(value => '"' + String(value).replaceAll('"','""') + '"').join(',')).join('\r\n') + '\r\n';
+}
+const reportGraphSize = {width:1200,height:800};
 function drawPlot() {
   const labels = names.map((input,i) => input.value.trim() || 'Column ' + 'AB'[i]);
-  for (let i = 0; i < 2; i++) xColumn.options[i].textContent = labels[i];
-  const xIndex = Number(xColumn.value);
-  const yIndex = 1 - xIndex;
+  for (let i=0;i<2;i++) xColumn.options[i].textContent = labels[i];
+  const xIndex = Number(xColumn.value), yIndex = 1 - xIndex;
   const points = [];
   let skipped = 0;
   for (const row of rows.rows) {
     const inputs = [...row.querySelectorAll('input')];
     const values = inputs.map(input => input.value.trim());
     const numbers = values.map(numberFrom);
+    if (values.some(Boolean) && !numbers.every(Number.isFinite)) skipped++;
+    else if (numbers.every(Number.isFinite)) points.push([numbers[xIndex],numbers[yIndex]]);
     inputs.forEach((input,i) => {
-      if (values[i] && !Number.isFinite(numbers[i])) input.setAttribute('aria-invalid','true');
+      if (values.some(Boolean) && !Number.isFinite(numbers[i])) input.setAttribute('aria-invalid','true');
       else input.removeAttribute('aria-invalid');
     });
-    if (values.every(value => !value)) continue;
-    if (numbers.every(Number.isFinite)) points.push([numbers[xIndex], numbers[yIndex]]);
-    else skipped++;
   }
-  const width = Math.max(270, Math.round(plot.clientWidth || 560));
-  const height = Math.max(270, Math.min(405, width * .67));
-  plot.setAttribute('viewBox', [0,0,width,height].join(' '));
-  plot.setAttribute('aria-label', labels[yIndex] + ' against ' + labels[xIndex] + ', ' + points.length + ' plotted points');
+  const width = Math.max(310,Math.round(plot.clientWidth || 560));
+  const height = Math.max(340,Math.min(480,width*.69));
   plot.replaceChildren();
+  plot.setAttribute('viewBox',[0,0,width,height].join(' '));
+  plot.setAttribute('aria-label',labels[yIndex] + ' against ' + labels[xIndex] + ', ' + points.length + ' plotted points');
   fitResult.hidden = true;
-  downloadGraph.disabled = points.length === 0;
-  const status = [points.length + (points.length === 1 ? ' point' : ' points'), 'Dependent variable (y) · ' + labels[yIndex]];
-  if (skipped) status.push(skipped + (skipped === 1 ? ' incomplete or invalid row skipped' : ' incomplete or invalid rows skipped'));
-  if (!points.length) {
-    plot.append(svg('text',{x:width/2,y:height/2,'text-anchor':'middle'},'Enter two values to plot a point'));
-    byId('graph-status').textContent = status.join(' · ');
-    return;
-  }
-  const fit = plotMode.value === 'fit' ? regress(points) : null;
-  const ordered = [...points].sort(([x1],[x2]) => x1 - x2);
-  const firstX = ordered[0][0];
-  const lastX = ordered[ordered.length - 1][0];
-  const yValues = points.map(([,y]) => y);
-  const lineY = x => fit.meanY + fit.gradient * (x - fit.meanX);
-  if (fit) yValues.push(lineY(firstX),lineY(lastX));
-  const xAxis = axis(points.map(([x]) => x), width < 380 ? 4 : 6);
-  const yAxis = axis(yValues, 6);
-  const left = Math.max(54, 32 + Math.max(...yAxis.ticks.map(y => numberLabel(y).length)) * 6);
-  const right = width - 26, top = 18, bottom = height - 58;
-  const px = x => left + (x - xAxis.low) / (xAxis.high - xAxis.low) * (right - left);
-  const py = y => bottom - (y - yAxis.low) / (yAxis.high - yAxis.low) * (bottom - top);
-  for (const x of xAxis.ticks) {
-    plot.append(svg('line',{x1:px(x),y1:top,x2:px(x),y2:bottom,stroke:'var(--graph-grid)'}));
-    plot.append(svg('text',{x:px(x),y:bottom+19,'text-anchor':'middle'},numberLabel(x)));
-  }
-  for (const y of yAxis.ticks) {
-    plot.append(svg('line',{x1:left,y1:py(y),x2:right,y2:py(y),stroke:'var(--graph-grid)'}));
-    plot.append(svg('text',{x:left-8,y:py(y)+4,'text-anchor':'end'},numberLabel(y)));
-  }
-  plot.append(svg('path',{d:'M '+left+' '+top+' V '+bottom+' H '+right,fill:'none',stroke:'var(--graph-axis)'}));
-  const axisTitle = (label,x,y,available,rotation) => {
-    const attrs = {x,y,class:'axis-label','text-anchor':'middle'};
-    if (rotation) attrs.transform = 'rotate(-90 '+x+' '+y+')';
-    const limit = Math.floor(available / 7);
-    const text = svg('text',attrs,label.length > limit ? label.slice(0,limit-1)+'…' : label);
-    text.append(svg('title',{},label));
-    return text;
-  };
-  plot.append(axisTitle(labels[xIndex],(left+right)/2,height-11,right-left,false));
-  plot.append(axisTitle(labels[yIndex],14,(top+bottom)/2,bottom-top,true));
-  if (plotMode.value === 'join' && points.length > 1) {
-    plot.append(svg('polyline',{points:ordered.map(([x,y]) => px(x)+','+py(y)).join(' '),fill:'none',stroke:'var(--graph-data)','stroke-width':2}));
-  }
-  if (fit) {
-    plot.append(svg('line',{x1:px(firstX),y1:py(lineY(firstX)),x2:px(lastX),y2:py(lineY(lastX)),stroke:'var(--graph-fit)','stroke-width':2,'stroke-dasharray':'6 4'}));
-    const sign = fit.intercept < 0 ? '−' : '+';
-    fitResult.replaceChildren(
-      math('math', math('mi','y'), math('mo','='), ...(fit.gradient < 0 ? [math('mo','−')] : []), ...mathNumber(fit.gradient), math('mi','x'), math('mo', sign), ...mathNumber(fit.intercept)),
-      ' · Gradient ',
-      math('math', ...(fit.gradient < 0 ? [math('mo','−')] : []), ...mathNumber(fit.gradient))
-    );
-    fitResult.hidden = false;
-  } else if (plotMode.value === 'fit') status.push('A fit needs two distinct x values');
-  for (const [x,y] of points) {
-    const dot = svg('circle',{cx:px(x),cy:py(y),r:4.5,fill:'var(--graph-data)',stroke:'var(--graph-bg)','stroke-width':1.25});
-    dot.append(svg('title',{},numberLabel(x)+', '+numberLabel(y)));
-    plot.append(dot);
-  }
+  byId('gradient-panel').hidden = true;
+  graphState = null;
+  graphExports.forEach(button => button.disabled = true);
+  const status = [points.length + (points.length === 1 ? ' point' : ' points'),'Dependent variable (y) · ' + labels[yIndex]];
+  if (skipped) status.push(skipped + ' incomplete or invalid '+(skipped===1?'row':'rows')+' skipped');
+  const settings = ['x','y'].map(key => {
+    const options = {zero:byId(key+'-zero').checked};
+    for (const [end,prop] of [['min','low'],['max','high']]) {
+      const field = byId(key+'-'+end);
+      const raw=field.value.trim();
+      field.removeAttribute('aria-invalid');
+      if (!raw) continue;
+      options[prop]=numberFrom(raw);
+      if (!Number.isFinite(options[prop])) field.setAttribute('aria-invalid','true');
+    }
+    return options;
+  });
+  if (points.length) {
+    try {
+      const ordered = [...points].sort(([x1],[x2]) => x1-x2);
+      const fit = plotMode.value === 'fit' ? regress(points) : null;
+      const yValues=points.map(([,y])=>y);
+      if (fit) for (const [x] of [ordered[0],ordered.at(-1)]) yValues.push(fit.meanY+fit.gradient*(x-fit.meanX));
+      const scales=[points.map(([x])=>x),yValues].map((values,i)=>{
+        try { return axis(values,i===0&&width<420?4:6,settings[i]); }
+        catch (error) { throw Error((i===0?'Independent axis. ':'Dependent axis. ') + error.message); }
+      });
+      const offScale=points.filter(([x,y])=>x<scales[0].low||x>scales[0].high||y<scales[1].low||y>scales[1].high).length;
+      if (offScale) status.push(offScale+' outside the selected axis limits');
+      const [xAxis,yAxis]=scales;
+      const unit = label => label.match(/\(([^()]+)\)\s*$/)?.[1]?.trim();
+      const xUnit=unit(labels[xIndex]), yUnit=unit(labels[yIndex]);
+      const gradientUnit=xUnit&&yUnit ? yUnit+'/'+(/[/· ]/.test(xUnit)?'('+xUnit+')':xUnit) : '';
+      let triangle;
+      if (fit) {
+        const sign = fit.intercept < 0 ? '−' : '+';
+        fitResult.replaceChildren(math('math',math('mi','y'),math('mo','='),...signedGraphNumber(fit.gradient),math('mi','x'),math('mo',sign),...mathNumber(fit.intercept)),
+          ' · Gradient '+numberLabel(fit.gradient)+(gradientUnit?' '+gradientUnit:'')+' · Vertical intercept '+numberLabel(fit.intercept)+(yUnit?' '+yUnit:'')+
+          ' · R² '+(fit.rSquared===null?'undefined for constant y':numberLabel(fit.rSquared)));
+        fitResult.hidden=false;
+        byId('gradient-panel').hidden=false;
+        byId('gradient-controls').hidden=!byId('gradient-mode').checked;
+        if (byId('gradient-mode').checked) {
+          const yLimits=[yAxis.low,yAxis.high].map(y => fit.meanX + (y-fit.meanY) / fit.gradient).sort((a,b)=>a-b);
+          const low=fit.gradient?Math.max(xAxis.low,yLimits[0]):xAxis.low;
+          const high=fit.gradient?Math.min(xAxis.high,yLimits[1]):xAxis.high;
+          const visible=low<high && (fit.gradient || (fit.meanY>=yAxis.low && fit.meanY<=yAxis.high));
+          const endpoints=['gradient-a','gradient-b'].map(id=>{
+            const field=byId(id), x=low+(high-low)*Number(field.value)/1000;
+            field.disabled=!visible;
+            if (!visible) return 0;
+            field.setAttribute('aria-valuetext','x = '+numberLabel(x)); return x;
+          });
+          if (!visible) byId('gradient-working').textContent='The visible axis range does not contain a segment of the fitted line.';
+          else {
+          triangle=gradientTriangle(fit,...endpoints);
+          const tuple=([x,y])=>'('+numberLabel(x)+', '+numberLabel(y)+')';
+          byId('gradient-working').replaceChildren('A '+tuple(triangle.a)+' · B '+tuple(triangle.b)+' · Δx '+numberLabel(triangle.dx)+' · Δy '+numberLabel(triangle.dy)+' · ',
+            triangle.gradient===null?'Choose different x positions.':math('math',math('mi','m'),math('mo','='),math('mfrac',math('mrow',...signedGraphNumber(triangle.dy)),math('mrow',...signedGraphNumber(triangle.dx))),math('mo','='),...signedGraphNumber(triangle.gradient),...(gradientUnit?[math('mtext',' '+gradientUnit)]:[])));
+          }
+        }
+      } else if (plotMode.value==='fit') status.push('A fit needs two distinct x values');
+      graphState={xAxis,yAxis,labels:[labels[xIndex],labels[yIndex]],points,ordered,fit,triangle,mode:plotMode.value,title:byId('graph-title').value.trim()};
+      renderGraph(plot,graphState,width,height);
+      graphExports.forEach(button=>button.disabled=false);
+    } catch (error) { status.push(error.message); }
+  } else plot.append(svg('text',{x:width/2,y:height/2,'text-anchor':'middle'},'Enter two values to plot a point'));
   byId('graph-status').textContent = status.join(' · ');
 }
-downloadGraph.addEventListener('click', () => {
-  const exported = plot.cloneNode(true);
-  const [, , width, height] = exported.getAttribute('viewBox').split(' ');
-  exported.removeAttribute('id');
-  exported.setAttribute('width', width);
-  exported.setAttribute('height', height);
-  exported.setAttribute('font-family', 'system-ui, sans-serif');
-  exported.setAttribute('font-size', '12');
-  exported.setAttribute('fill', '#29394c');
-  exported.prepend(svg('rect',{width:'100%',height:'100%',fill:'#ffffff'}));
-  for (const title of exported.querySelectorAll('.axis-label')) {
-    title.setAttribute('font-weight','600');
-    title.setAttribute('fill','#0d1521');
+function signedGraphNumber(value) {
+  return [...(value<0?[math('mo','−')]:[]),...mathNumber(value)];
+}
+function renderGraph(chart,data,width,height,report=false) {
+  const {xAxis,yAxis,labels,points,ordered,fit,triangle,mode,title}=data;
+  const fs=report?20:12, middle='text-anchor';
+  const colours=report?{bg:'#fff',text:'#172536',grid:'#d8e1eb',axis:'#4e6177',data:'#176988',fit:'#167160',triangle:'#a75c03'}:
+    {bg:'var(--graph-bg)',text:'var(--ink)',grid:'var(--graph-grid)',axis:'var(--graph-axis)',data:'var(--graph-data)',fit:'var(--graph-fit)',triangle:'var(--amber)'};
+  chart.setAttribute('viewBox',[0,0,width,height].join(' '));
+  chart.setAttribute('font-family','system-ui,sans-serif');
+  const lines=(str,capacity)=>{
+    const result=[];
+    let remaining=str;
+    while (remaining.length>capacity) {
+      const space=remaining.lastIndexOf(' ',capacity);
+      const end=space>0?space:capacity;
+      result.push(remaining.slice(0,end)); remaining=remaining.slice(end).trimStart();
+    }
+    return [...result,remaining].filter(Boolean);
+  };
+  const yLines=lines(labels[1],Math.floor((height-100)/(fs*.64)));
+  const left=Math.max(fs*4.3,fs*(2+yLines.length)+Math.max(...yAxis.ticks.map(v=>numberLabel(v).length),1)*fs*.53);
+  const right=width-fs*2;
+  const xLines=lines(labels[0],Math.max(12,Math.floor((right-left)/(fs*.64))));
+  const titles=lines(title,Math.floor((width-24)/(fs*.78)));
+  const top=fs*(1.3+titles.length*1.55);
+  const bottom=height-fs*(2.4+xLines.length*1.15);
+  const px=x=>left+(x-xAxis.low)/(xAxis.high-xAxis.low)*(right-left);
+  const py=y=>bottom-(y-yAxis.low)/(yAxis.high-yAxis.low)*(bottom-top);
+  const line=(x1,y1,x2,y2,colour,extra={})=>svg('line',{x1,y1,x2,y2,stroke:colour,...extra});
+  const text=(value,x,y,attrs={})=>svg('text',{x,y,fill:colours.text,'font-size':fs,[middle]:'middle',style:'fill:'+colours.text+';font-size:'+fs+'px',...attrs},value);
+  const id=report?'export-plot-area':'screen-plot-area';
+  const clip=svg('clipPath',{id});
+  clip.append(svg('rect',{x:left,y:top,width:right-left,height:bottom-top}));
+  chart.append(svg('rect',{width,height,fill:colours.bg}),clip);
+  titles.forEach((part,i)=>chart.append(text(part,width/2,fs*(1.35+i*1.5),{'font-weight':'700',style:'fill:'+colours.text+';font-size:'+fs*1.25+'px'})));
+  for (const x of xAxis.ticks) chart.append(line(px(x),top,px(x),bottom,colours.grid),text(numberLabel(x),px(x),bottom+fs*1.55));
+  for (const y of yAxis.ticks) chart.append(line(left,py(y),right,py(y),colours.grid),text(numberLabel(y),left-fs*.6,py(y)+fs*.33,{[middle]:'end'}));
+  chart.append(svg('path',{d:'M '+left+' '+top+' V '+bottom+' H '+right,fill:'none',stroke:colours.axis}));
+  xLines.forEach((part,i)=>chart.append(text(part,(left+right)/2,bottom+fs*(2.9+1.15*i),{'font-weight':'600'})));
+  yLines.forEach((part,i)=>{
+    const x=fs*(1.15+i*1.15), y=(top+bottom)/2;
+    chart.append(text(part,x,y,{'font-weight':'600',transform:'rotate(-90 '+x+' '+y+')'}));
+  });
+  const marks=svg('g',{'clip-path':'url(#'+id+')'});
+  if (mode==='join'&&points.length>1) marks.append(svg('polyline',{points:ordered.map(([x,y])=>px(x)+','+py(y)).join(' '),fill:'none',stroke:colours.data,'stroke-width':fs*.16}));
+  if (fit) {
+    const lineY=x=>fit.meanY+fit.gradient*(x-fit.meanX);
+    const [a,b]=triangle?[xAxis.low,xAxis.high]:[ordered[0][0],ordered.at(-1)[0]];
+    marks.append(line(px(a),py(lineY(a)),px(b),py(lineY(b)),colours.fit,{'stroke-width':fs*.17,'stroke-dasharray':'7 4'}));
   }
-  const colours = new Map([
-    ['var(--graph-grid)','#d8e1eb'], ['var(--graph-axis)','#4e6177'], ['var(--graph-data)','#176988'],
-    ['var(--graph-fit)','#167160'], ['var(--graph-bg)','#ffffff']
-  ]);
-  for (const mark of exported.querySelectorAll('[stroke],circle')) {
-    for (const attribute of ['stroke','fill']) {
-      const colour = colours.get(mark.getAttribute(attribute));
-      if (colour) mark.setAttribute(attribute,colour);
+  for (const [x,y] of points) {
+    const dot=svg('circle',{cx:px(x),cy:py(y),r:fs*.35,fill:colours.data,stroke:colours.bg});
+    dot.append(svg('title',{},numberLabel(x)+', '+numberLabel(y)));
+    marks.append(dot);
+  }
+  if (triangle) {
+    const [ax,ay]=triangle.a,[bx,by]=triangle.b;
+    const extra={'stroke-width':fs*.2,'stroke-dasharray':'4 3'};
+    marks.append(line(px(ax),py(ay),px(bx),py(ay),colours.triangle,extra),line(px(bx),py(ay),px(bx),py(by),colours.triangle,extra));
+    for (const [i,[x,y]] of [triangle.a,triangle.b].entries()) {
+      marks.append(svg('rect',{x:px(x)-fs*.33,y:py(y)-fs*.33,width:fs*.66,height:fs*.66,fill:colours.triangle}),text(i?'B':'A',px(x),py(y)-fs*.75,{'font-weight':'650'}));
     }
   }
-  const file = new Blob([new XMLSerializer().serializeToString(exported)],{type:'image/svg+xml;charset=utf-8'});
-  const url = URL.createObjectURL(file);
-  const link = create('a');
-  link.href = url;
-  link.download = 'classroom-graph.svg';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url),1000);
+  chart.append(marks);
+}
+function downloadClassroomFile(blob,name) {
+  const url=URL.createObjectURL(blob);
+  const link=create('a');
+  link.href=url; link.download=name;
+  document.body.append(link);
+  link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function exportGraph(png) {
+  if (!graphState) return;
+  const status=byId('graph-export-status');
+  status.textContent='';
+  const exported=svg('svg',reportGraphSize);
+  const data={...graphState,triangle:byId('gradient-export').checked?graphState.triangle:null};
+  renderGraph(exported,data,reportGraphSize.width,reportGraphSize.height,true);
+  const file=new Blob([new XMLSerializer().serializeToString(exported)],{type:'image/svg+xml;charset=utf-8'});
+  if (!png) { downloadClassroomFile(file,'classroom-graph.svg'); return; }
+  const url=URL.createObjectURL(file);
+  try {
+    const image=new Image();
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=url;});
+    const canvas=create('canvas');
+    canvas.width=reportGraphSize.width;canvas.height=reportGraphSize.height;
+    canvas.getContext('2d').drawImage(image,0,0);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if (!blob) throw Error('PNG rendering returned no image.');
+    downloadClassroomFile(blob,'classroom-graph.png');
+  } catch { status.textContent='Could not create a PNG. Try downloading the SVG.'; }
+  finally { URL.revokeObjectURL(url); }
+}
+graphExports.forEach((button,i)=>button.addEventListener('click',()=>exportGraph(i===1)));
+byId('graph-import').addEventListener('click',()=>byId('graph-file').click());
+byId('graph-file').addEventListener('change',async event=>{
+  const [file]=event.target.files;
+  event.target.value='';
+  if (!file) return;
+  const status=byId('graph-file-status');
+  try {
+    if (file.size>1000000) throw Error('CSV must be under 1 MB.');
+    const records=readCSV(await file.text());
+    const [first,...rest]=records;
+    const header=first.every(field=>field && !Number.isFinite(numberFrom(field))) && rest.some(row=>row.every(field=>Number.isFinite(numberFrom(field))));
+    const data=header?rest:records;
+    if (data.length>maxRows) throw Error('CSV supports up to '+maxRows+' data rows.');
+    if (!data.some(row=>row.every(field=>Number.isFinite(numberFrom(field))))) throw Error('CSV needs at least one complete numeric pair.');
+    if (header) names.forEach((field,i)=>field.value=first[i].slice(0,80));
+    rows.replaceChildren();
+    data.forEach(addRow);
+    updateGraphRowLabels();drawPlot();
+    status.textContent='Imported '+data.length+' rows.';
+  } catch(error) { status.textContent=error.message; }
+});
+byId('graph-csv').addEventListener('click',()=>{
+  const data=[names.map(input=>input.value || (input===names[0]?'Column A':'Column B'))];
+  for (const row of rows.rows) {
+    const values=[...row.querySelectorAll('input')].map(input=>input.value);
+    if (values.some(value=>value.trim())) data.push(values);
+  }
+  downloadClassroomFile(new Blob([writeCSV(data)],{type:'text/csv;charset=utf-8'}),'classroom-data.csv');
 });
 rows.addEventListener('input',drawPlot);
 rows.addEventListener('paste', event => {
@@ -637,7 +831,7 @@ rows.addEventListener('keydown',event => {
   if (next) next.cells[event.target.closest('td').cellIndex].querySelector('input').focus();
   else if (rows.rows.length < maxRows) addRow().focus();
 });
-for (const input of names) input.addEventListener('input',drawPlot);
+for (const input of [...names,...['graph-title','x-min','x-max','y-min','y-max','x-zero','y-zero','gradient-mode','gradient-a','gradient-b'].map(byId)]) input.addEventListener('input',drawPlot);
 for (const select of [xColumn,plotMode]) select.addEventListener('change',drawPlot);
 byId('ticker').addEventListener('click',loadExample);
 byId('add-row').addEventListener('click',() => { if (rows.rows.length < maxRows) addRow().focus(); });
