@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#0D1521">
 <script src="./preferences.js?v=8"></script>
 <link rel="preload" href="./fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./classroom.css?v=9">
+<link rel="stylesheet" href="./classroom.css?v=9.1">
 </head>
 <body>
 <a class="skip-tool" id="skip-tool" href="#classroom-main">Skip to content</a>
@@ -127,10 +127,10 @@
             <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 4 2-4 7-4-2zM12 11a5 5 0 0 1 2 9M5 20h14M5 14h7m-4 0v3"/></svg>
             <span><strong>Magnification calculator</strong><small>Find magnification, image size or actual size.</small></span>
           </a>
-          <div class="tool-placeholder" id="tool-placeholder">
-            <svg class="outline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6m-5 0v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8"/></svg>
-            <strong>More on the bench</strong><span>New tools are brewing.</span>
-          </div>
+          <a class="tool-tile" href="#punnett-square" data-panel="punnett-panel">
+            <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M12 3.5v17M3.5 12h17M6.5 7.8h3m7 0h1.5m-10.5 8.4h3m6-1.2v2.4m-1.2-1.2h2.4"/></svg>
+            <span><strong>Punnett square</strong><small>Cross two parents and predict offspring genotypes.</small></span>
+          </a>
         </div>
       </section>
       <section class="tool-group" data-subject="util">
@@ -330,6 +330,49 @@
       <p id="magnification-status" class="status" role="status"></p>
     </div>
   </section>
+  <section id="punnett-panel" data-presentation="output" aria-label="Punnett square" class="board" hidden>
+    <div class="pane" id="punnett-panel-controls">
+      <div class="heading"><h2>Parents</h2></div>
+      <form id="punnett-form" class="chem-form" novalidate>
+        <div class="control-grid">
+          <label>Parent 1 genotype<input id="punnett-parent-1" value="Aa" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="punnett-hint"></label>
+          <label>Parent 2 genotype<input id="punnett-parent-2" value="Aa" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="punnett-hint"></label>
+        </div>
+        <p id="punnett-hint" class="hint">Use one letter for the gene: a capital for the dominant allele and lower case for the recessive allele, like Aa.</p>
+        <div class="control-grid punnett-traits">
+          <label>Dominant trait (optional)<input id="punnett-dominant-trait" maxlength="40" autocomplete="off" placeholder="e.g. Purple flowers"></label>
+          <label>Recessive trait (optional)<input id="punnett-recessive-trait" maxlength="40" autocomplete="off" placeholder="e.g. White flowers"></label>
+        </div>
+        <div class="actions"><button type="submit" class="primary">Fill the square</button></div>
+        <div class="punnett-presets" role="group" aria-label="Example crosses">
+          <span>Try</span>
+          <button type="button" data-cross="Aa Aa">Aa × Aa</button>
+          <button type="button" data-cross="AA aa">AA × aa</button>
+          <button type="button" data-cross="Aa aa">Aa × aa</button>
+          <button type="button" data-cross="AA Aa">AA × Aa</button>
+        </div>
+      </form>
+      <p id="punnett-status" class="status" role="status"></p>
+    </div>
+    <div class="pane plot-pane">
+      <div class="heading"><h2 id="punnett-title">Cross</h2></div>
+      <div id="punnett-result" hidden>
+        <div class="punnett-wrap"><table class="punnett-square" id="punnett-square"><caption class="sr-only" id="punnett-caption"></caption></table></div>
+        <ul class="punnett-legend" aria-label="Key">
+          <li data-type="dominant">Homozygous dominant</li>
+          <li data-type="heterozygous">Heterozygous</li>
+          <li data-type="recessive">Homozygous recessive</li>
+        </ul>
+        <h3 class="punnett-subhead">Genotypes</h3>
+        <table class="atom-table punnett-table"><thead><tr><th scope="col">Genotype</th><th scope="col">Description</th><th scope="col">Squares</th><th scope="col">Chance</th></tr></thead><tbody id="punnett-genotypes"></tbody></table>
+        <p class="punnett-ratio">Genotype ratio <strong id="punnett-genotype-ratio"></strong></p>
+        <h3 class="punnett-subhead">Phenotypes</h3>
+        <table class="atom-table punnett-table"><thead><tr><th scope="col">Phenotype</th><th scope="col">Genotypes</th><th scope="col">Squares</th><th scope="col">Chance</th></tr></thead><tbody id="punnett-phenotypes"></tbody></table>
+        <p class="punnett-ratio">Phenotype ratio <strong id="punnett-phenotype-ratio"></strong></p>
+        <p id="punnett-summary" class="punnett-summary"></p>
+      </div>
+    </div>
+  </section>
   <section id="chem-panel" data-presentation="output" aria-label="Equation balancer" class="board" hidden>
     <div class="pane" id="chem-panel-controls">
       <div class="heading"><h2>Chemical equation</h2></div>
@@ -454,6 +497,7 @@
 </main>
 <script src="./physics-engine.js?v=7"></script>
 <script src="./timing-engine.js?v=7.1"></script>
+<script src="./genetics-engine.js?v=1"></script>
 <script src="./presentation.js?v=8"></script>
 <script>
 'use strict';
@@ -523,7 +567,6 @@ function filterTools() {
     for (const link of links) link.hidden = !inSubject || !((category + ' ' + link.textContent).toLowerCase().includes(query));
     group.hidden = links.every(link => link.hidden);
   }
-  byId('tool-placeholder').hidden = query !== '';
   byId('tool-search-empty').hidden = toolLinks.some(link => !link.hidden);
 }
 toolSearch.addEventListener('input', filterTools);
@@ -2308,6 +2351,89 @@ function initialiseMagnification() {
   showFields();
 }
 initialiseMagnification();
+function initialisePunnett() {
+  const status=byId('punnett-status'), result=byId('punnett-result');
+  if (typeof genetics==='undefined') {
+    status.textContent='The genetics engine could not load. Refresh the page and try again.';
+    return;
+  }
+  const parents=[byId('punnett-parent-1'),byId('punnett-parent-2')];
+  const traits={dominant:byId('punnett-dominant-trait'),recessive:byId('punnett-recessive-trait')};
+  const make=(tag,text,attributes={})=>{
+    const element=document.createElement(tag);
+    if (text!==undefined) element.textContent=text;
+    for (const [name,value] of Object.entries(attributes)) element.setAttribute(name,value);
+    return element;
+  };
+  const percent=value=>value+'%';
+  const traitName=type=>traits[type].value.trim()||(type==='dominant'?'Dominant trait':'Recessive trait');
+  const ratioName=type=>traits[type].value.trim().toLowerCase()||type;
+  const list=items=>items.length<2?items.join(''):items.slice(0,-1).join(', ')+' and '+items.at(-1);
+  function render(live) {
+    const cross=genetics.cross(parents[0].value,parents[1].value);
+    for (const input of parents) input.removeAttribute('aria-invalid');
+    if (!cross.ok) {
+      if (live) return;
+      parents[cross.parent-1].setAttribute('aria-invalid','true');
+      status.textContent=cross.error;
+      result.hidden=true;
+      byId('punnett-title').textContent='Cross';
+      return;
+    }
+    status.textContent='';
+    const [one,two]=cross.parents;
+    parents[0].value=one.genotype;
+    parents[1].value=two.genotype;
+    const crossText=one.genotype+' × '+two.genotype;
+    byId('punnett-title').textContent='Cross: '+crossText;
+    const square=byId('punnett-square');
+    for (const part of [...square.children]) if (part.tagName!=='CAPTION') part.remove();
+    byId('punnett-caption').textContent='Punnett square for '+crossText+'. Parent 1 alleles across the top, parent 2 alleles down the side.';
+    const head=make('thead'), headRow=make('tr');
+    headRow.append(make('td','',{class:'punnett-corner'}));
+    for (const allele of cross.top) headRow.append(make('th',allele,{scope:'col','aria-label':'Parent 1 allele '+allele}));
+    head.append(headRow);
+    const body=make('tbody');
+    cross.grid.forEach((row,index)=>{
+      const tr=make('tr');
+      tr.append(make('th',cross.side[index],{scope:'row','aria-label':'Parent 2 allele '+cross.side[index]}));
+      for (const cell of row) {
+        const td=make('td','',{'data-type':cell.type});
+        td.append(make('span',cell.genotype,{class:'punnett-genotype'}));
+        td.append(make('span',genetics.classify(cell.genotype).label,{class:'punnett-label'}));
+        tr.append(td);
+      }
+      body.append(tr);
+    });
+    square.append(head,body);
+    const genotypeRows=byId('punnett-genotypes');
+    genotypeRows.replaceChildren(...cross.genotypes.map(item=>{
+      const tr=make('tr',undefined,{'data-type':item.type,class:item.count?'':'punnett-none'});
+      tr.append(make('th',item.genotype,{scope:'row'}),make('td',item.label),make('td',item.count+' of 4'),make('td',percent(item.percent)));
+      return tr;
+    }));
+    byId('punnett-genotype-ratio').textContent=cross.genotypeRatio.length===1?'All '+cross.genotypeRatio[0].genotype:cross.genotypeRatio.map(item=>item.value+' '+item.genotype).join(' : ');
+    const phenotypeRows=byId('punnett-phenotypes');
+    const genotypesFor={dominant:[cross.genotypes[0].genotype,cross.genotypes[1].genotype].join(' or '),recessive:cross.genotypes[2].genotype};
+    phenotypeRows.replaceChildren(...cross.phenotypes.map(item=>{
+      const tr=make('tr',undefined,{class:item.count?'':'punnett-none'});
+      tr.append(make('th',traitName(item.type),{scope:'row'}),make('td',genotypesFor[item.type]),make('td',item.count+' of 4'),make('td',percent(item.percent)));
+      return tr;
+    }));
+    byId('punnett-phenotype-ratio').textContent=cross.phenotypeRatio.length===1?'All '+ratioName(cross.phenotypeRatio[0].type):cross.phenotypeRatio.map(item=>item.value+' '+ratioName(item.type)).join(' : ');
+    const chances=cross.genotypes.filter(item=>item.count).map(item=>`a ${percent(item.percent)} chance of being ${item.label.toLowerCase()} (${item.genotype})`);
+    byId('punnett-summary').textContent=`Each offspring has ${list(chances)}.`;
+    result.hidden=false;
+  }
+  byId('punnett-form').addEventListener('submit',event=>{event.preventDefault();render(false);});
+  for (const input of [...parents,traits.dominant,traits.recessive]) input.addEventListener('input',()=>render(true));
+  for (const button of document.querySelectorAll('[data-cross]')) button.addEventListener('click',()=>{
+    [parents[0].value,parents[1].value]=button.dataset.cross.split(' ');
+    render(false);
+  });
+  render(false);
+}
+initialisePunnett();
 function parseMeasurementDecimal(raw) {
   let text=String(raw).trim().replaceAll('−','-');
   if (text.length>256) throw Error('Use up to 256 characters.');

@@ -96,9 +96,6 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .tool-tile strong{font-weight:700}
 .tool-tile small{font-size:.9375rem;line-height:1.45;color:var(--muted);margin-top:.35rem}
 .tool-icon{color:var(--subject,var(--accent));width:3rem;height:3rem;padding:.7rem;border-radius:.75rem;background:color-mix(in srgb,var(--subject,var(--accent)) 15%,transparent);flex:none;stroke-width:2}
-.tool-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;min-height:10.5rem;padding:1.25rem;border:2px dashed var(--line);border-radius:1rem;text-align:center;color:var(--muted);font-size:.9375rem}
-.tool-placeholder .outline-icon{width:2.1rem;height:2.1rem;margin-bottom:.25rem}
-.tool-placeholder strong{color:var(--ink);font-size:1rem}
 .tool-row-lower{display:grid;grid-template-columns:minmax(0,1fr);gap:0 2rem}
 .tool-row-lower .tool-grid{grid-template-columns:minmax(0,1fr)}
 .tool-feature{min-height:22.5rem;gap:1rem;padding:1.5rem;background:linear-gradient(160deg,color-mix(in srgb,var(--subject) 14%,var(--panel)),var(--panel) 58%)}
@@ -125,7 +122,6 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
   .tool-feature{flex-direction:column;align-items:flex-start;padding:1.1rem;min-height:0}
   .tool-feature strong{font-size:1.25rem}
   .tool-feature .topic-chips span{font-size:.8rem}
-  .tool-placeholder{display:none}
   .sticker{right:.75rem;top:.9rem}
   .subject-filter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 85%,transparent)}
   .subject-filter button{flex:none;font-size:.875rem}
@@ -387,3 +383,29 @@ body.classroom-presenting{overflow:hidden}
 #stopwatch-copy-text{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--control);border-radius:.4rem;width:100%;padding:.55rem}
 
 .wrap:has(#elements-panel.element-fit:not([hidden])) .presentation-heading{flex:1}
+.punnett-traits{margin-block:0}
+.punnett-presets{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.punnett-presets span{color:var(--muted);font-size:.875rem;margin-right:.15rem}
+.punnett-presets button{font-family:ui-monospace,monospace;font-size:.9rem;border-radius:999px;padding:0 .9rem}
+.punnett-wrap{overflow-x:auto}
+.punnett-square{border-collapse:separate;border-spacing:.5rem;margin:.25rem auto 1rem;font-variant-numeric:tabular-nums}
+.punnett-square th{font-size:clamp(1.5rem,3.5vw,2.25rem);font-weight:800;color:var(--ink);text-align:center;padding:.2rem .5rem}
+.punnett-square td[data-type]{width:clamp(5.5rem,13vw,8rem);height:clamp(5.5rem,13vw,8rem);text-align:center;vertical-align:middle;border-radius:.85rem;background:color-mix(in srgb,var(--cell) 15%,var(--panel));border:2px solid color-mix(in srgb,var(--cell) 55%,transparent)}
+.punnett-genotype{display:block;font-size:clamp(1.75rem,4.2vw,2.75rem);font-weight:800;letter-spacing:.02em;line-height:1.1}
+.punnett-label{display:block;margin-top:.3rem;font-size:.75rem;line-height:1.25;color:var(--muted)}
+[data-type=dominant]{--cell:var(--subject-data)}
+[data-type=heterozygous]{--cell:var(--subject-bio)}
+[data-type=recessive]{--cell:var(--subject-chem)}
+.punnett-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1.1rem;list-style:none;margin:0 0 1.25rem;padding:0;font-size:.875rem;color:var(--muted)}
+.punnett-legend li{display:inline-flex;align-items:center;gap:.45rem}
+.punnett-legend li::before{content:'';width:.85rem;height:.85rem;border-radius:.25rem;background:color-mix(in srgb,var(--cell) 30%,var(--panel));border:2px solid var(--cell)}
+.punnett-subhead{margin:1.25rem 0 .35rem;font-size:1.05rem}
+.punnett-table th[scope=row]{font-weight:700}
+.punnett-table tbody tr[data-type] th{color:var(--cell)}
+.punnett-none{opacity:.55}
+.punnett-ratio{margin:.65rem 0 0;color:var(--muted)}
+.punnett-ratio strong{color:var(--ink);margin-left:.35rem;font-size:1.1em}
+.punnett-summary{margin:1rem 0 0;padding:.85rem 1rem;border-radius:.75rem;background:var(--surface);border:1px solid var(--line);line-height:1.5}
+#classroom-main[data-presentation] .punnett-square td[data-type]{width:clamp(7rem,16vw,11rem);height:clamp(7rem,16vw,11rem)}
+#classroom-main[data-presentation] .punnett-label{font-size:.9rem}
+.punnett-table th:nth-child(2),.punnett-table td:nth-child(2){text-align:left}
