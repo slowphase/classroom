@@ -2,8 +2,8 @@
 
 const classroomPreferences=(()=>{
   const key='classroom.preferences';
-  const defaults={theme:'midnight'};
-  const allowed={theme:['midnight','paper']};
+  const defaults={theme:'midnight',mass:'school',countdownSound:false};
+  const allowed={theme:['midnight','paper'],mass:['school','qcaa'],countdownSound:[false,true]};
   let saved={};
   try { saved=JSON.parse(localStorage.getItem(key)) ?? {}; }
   catch { /* Storage can be unavailable in private browsing or on file URLs. */ }

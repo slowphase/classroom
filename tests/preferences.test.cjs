@@ -49,3 +49,20 @@ test('Scientific Paper text, focus and interaction tokens meet target contrast',
   assert.ok(contrast(values['action-ink'],values.accent)>=4.5);
   for(const backdrop of ['panel','surface'])assert.ok(contrast(values.control,values[backdrop])>=3);
 });
+
+test('atomic masses and alarm preferences survive reopening and reset together',()=>{
+  const data=new Map();
+  const storage={getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
+  let {prefs}=boot(storage);
+  prefs.set('mass','qcaa');
+  prefs.set('countdownSound',true);
+  ({prefs}=boot(storage));
+  assert.equal(prefs.get('mass'),'qcaa');
+  assert.equal(prefs.get('countdownSound'),true);
+  prefs.set('mass','unknown');
+  assert.equal(prefs.get('mass'),'qcaa');
+  prefs.reset();
+  ({prefs}=boot(storage));
+  assert.equal(prefs.get('mass'),'school');
+  assert.equal(prefs.get('countdownSound'),false);
+});

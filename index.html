@@ -249,6 +249,7 @@
         <button type="button" id="stopwatch-graph" disabled>Send to Graph maker</button>
         <button type="button" id="stopwatch-analyser" disabled>Send to Data analyser</button>
       </div>
+      <label id="stopwatch-manual-copy" hidden>Lap table for manual copy<textarea id="stopwatch-copy-text" readonly rows="4"></textarea></label>
       <p class="status" id="stopwatch-status" role="status"></p>
     </div>
   </section>
@@ -313,7 +314,7 @@
       <p id="element-search-status" class="hint" role="status" hidden></p>
       <div id="element-matches" class="element-search-results" hidden></div>
       <div id="element-layout" class="element-layout" data-table-visible="true">
-        <div id="element-detail" class="element-detail" aria-live="polite"></div>
+        <div id="element-detail" class="element-detail" tabindex="0" aria-label="Selected element details" aria-live="polite"></div>
         <div id="element-scroll" class="element-scroll" tabindex="0" role="region" aria-label="Periodic table, scroll horizontally to see all groups">
           <div id="element-grid" class="element-grid"></div>
         </div>
@@ -395,7 +396,15 @@
       <p id="physics-announcement" class="assistive-text" role="status"></p>
     </div>
   </section>
-  <footer class="footer"><a href="https://github.com/slowphase/classroom">Source on GitHub</a></footer>
+  <footer class="footer"><a href="https://github.com/slowphase/classroom">Source on GitHub</a>
+    <details class="preferences">
+      <summary>Preferences and installation</summary>
+      <p>Classroom saves the colour theme, atomic mass convention and alarm setting on this device. Experimental work and timers stay in the open tab.</p>
+      <p>On iPad, use Safari’s Share menu and choose Add to Home Screen. On Mac, use Add to Dock in Safari or the install option in compatible Chromium browsers.</p>
+      <button type="button" id="preferences-reset">Reset preferences</button>
+      <span class="status" id="preferences-status" role="status"></span>
+    </details>
+  </footer>
 </main>
 <script src="./physics-engine.js?v=7"></script>
 <script src="./timing-engine.js?v=7.1"></script>
@@ -1551,7 +1560,8 @@ const massFormula = byId('mass-formula');
 const massStatus = byId('mass-status');
 const massResult = byId('mass-result');
 const elementTiles = new Map();
-let massMode = 'school';
+let massMode = typeof classroomPreferences==='undefined'?'school':classroomPreferences.get('mass');
+for (const select of massModes) select.value=massMode;
 let selectedElement = elements.get('H');
 
 function addGridLabel(label, column, row, className) {
@@ -1750,13 +1760,17 @@ massFormula.addEventListener('input', () => {
   massStatus.textContent = '';
   massFormula.removeAttribute('aria-invalid');
 });
+function setMassMode(mode) {
+  massMode=mode;
+  for (const select of massModes) select.value=massMode;
+  updatePeriodicMasses();
+  selectElement(selectedElement);
+  if (massFormula.value.trim()) renderFormulaMass();
+}
 for (const select of massModes) {
-  select.addEventListener('change', () => {
-    massMode = select.value;
-    for (const other of massModes) other.value = massMode;
-    updatePeriodicMasses();
-    selectElement(selectedElement);
-    if (massFormula.value.trim()) renderFormulaMass();
+  select.addEventListener('change',()=>{
+    if (typeof classroomPreferences!=='undefined') classroomPreferences.set('mass',select.value);
+    setMassMode(select.value);
   });
 }
 
@@ -2446,15 +2460,26 @@ function initialiseStopwatch() {
     stopwatch.reset();
     table.replaceChildren();
     status.textContent='Stopwatch reset.';
+    byId('stopwatch-manual-copy').hidden=true;
+    byId('stopwatch-copy-text').value='';
     renderControls();
     start.focus();
   });
   const records=()=>timing.lapRecords(stopwatch.state().laps);
   copy.addEventListener('click',async()=>{
+    const text=records().map(row=>row.join('\t')).join('\n');
     try {
-      await navigator.clipboard.writeText(records().map(row=>row.join('\t')).join('\n'));
+      await navigator.clipboard.writeText(text);
+      byId('stopwatch-manual-copy').hidden=true;
       status.textContent='Lap table copied.';
-    } catch {status.textContent='Clipboard access is unavailable. Download the CSV instead.';}
+    } catch {
+      byId('stopwatch-manual-copy').hidden=false;
+      const fallback=byId('stopwatch-copy-text');
+      fallback.value=text;
+      fallback.focus();
+      fallback.select();
+      status.textContent='Copy the selected table manually or download the CSV.';
+    }
   });
   csv.addEventListener('click',()=>downloadClassroomFile(new Blob([writeCSV(records())],{type:'text/csv;charset=utf-8'}),'classroom-stopwatch-laps.csv'));
   analyser.addEventListener('click',()=>{
@@ -2495,6 +2520,7 @@ function initialiseCountdown() {
   const presets=[...byId('countdown-presets').querySelectorAll('button')];
   const Audio=window.AudioContext??window.webkitAudioContext;
   sound.disabled=!Audio;
+  if (typeof classroomPreferences!=='undefined') sound.checked=classroomPreferences.get('countdownSound');
   if (!Audio) status.textContent='This browser cannot play the timer sound.';
   byId('countdown-wake-label').hidden=!navigator.wakeLock;
   let audio, wakeLock, wakePending=false;
@@ -2606,7 +2632,11 @@ function initialiseCountdown() {
   });
   restart.addEventListener('click',()=>{begin(countdown.state().duration);reconcile();});
   reset.addEventListener('click',()=>{countdown.reset();updateDraft();start.focus();});
-  sound.addEventListener('change',()=>{status.textContent='';void armAudio();});
+  sound.addEventListener('change',()=>{
+    if (typeof classroomPreferences!=='undefined') classroomPreferences.set('countdownSound',sound.checked);
+    status.textContent='';
+    void armAudio();
+  });
   wake.addEventListener('change',()=>{status.textContent='';void refreshWake();});
 
   if (typeof classroomPresentation==='undefined') byId('countdown-present').hidden=true;
@@ -2617,6 +2647,14 @@ function initialiseCountdown() {
   reconcile();
 }
 initialiseCountdown();
+byId('preferences-reset').addEventListener('click',()=>{
+  if (typeof classroomPreferences==='undefined') return;
+  classroomPreferences.reset();
+  themeSelect.value=classroomPreferences.get('theme');
+  setMassMode(classroomPreferences.get('mass'));
+  byId('countdown-sound').checked=classroomPreferences.get('countdownSound');
+  byId('preferences-status').textContent='Preferences reset.';
+});
 </script>
 <script src="./offline.js?v=8"></script>
 </body>

@@ -163,7 +163,7 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .electron-configuration sup{line-height:0}
 .element-detail .configuration-status{margin:.32rem 0 0;color:var(--amber);font-size:.73rem;line-height:1.2}
 .element-fit .element-grid{min-width:43rem;grid-template-columns:1.35rem repeat(18,minmax(2rem,1fr))}
-.element-fit{--element-tile-height:clamp(2.7rem,calc((100dvh - 266px)/9),4.1rem)}
+.element-fit{--element-tile-height:clamp(2.7rem,calc((100dvh - 320px)/9),4.1rem)}
 .element-fit .element-grid .element-tile{padding:.15rem .1rem;gap:.05rem}
 .element-fit .element-grid .element-tile strong{font-size:1rem}
 .element-fit .element-grid .element-tile small{font-size:.65rem}
@@ -175,7 +175,7 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .wrap:has(#elements-panel.element-fit:not([hidden])) .tool-heading h1{font-size:1.65rem}
 #elements-panel.element-fit .pane{padding:.6rem .75rem}
 @media(min-width:1180px){
-  .element-layout[data-table-visible=true] .element-detail{position:absolute;z-index:1;top:calc(1.325rem + var(--element-tile-height,3.45rem)*1.5);left:39.5%;width:49%;max-width:32rem;transform:translate(-50%,-50%);margin:0}
+  .element-layout[data-table-visible=true] .element-detail{position:absolute;z-index:1;top:calc(1.325rem + var(--element-tile-height,3.45rem)*1.5);left:39.5%;width:49%;max-width:32rem;max-height:calc(var(--element-tile-height,3.45rem)*3 - 1rem);overflow:auto;transform:translate(-50%,-50%);margin:0}
 }
 @media(min-width:1180px) and (max-height:800px){
   .element-fit .element-layout[data-table-visible=true] .element-detail{max-width:none;grid-template-columns:4.2rem minmax(0,1fr);gap:.65rem;padding:.37rem .6rem}
@@ -260,7 +260,7 @@ body.classroom-presenting{overflow:hidden}
 #classroom-main[data-presentation] .reaction math{font-size:clamp(1.4rem,3.5vw,3rem)}
 #classroom-main[data-presentation] .physics-expression math,#classroom-main[data-presentation] .mass-working math{font-size:clamp(1.15rem,2.5vw,2.15rem)}
 #classroom-main[data-presentation] .physics-expression{overflow-x:auto}
-#classroom-main[data-presentation=elements-panel] .element-fit{--element-tile-height:clamp(2.7rem,calc((100dvh - 153px)/9),4.25rem)}
+#classroom-main[data-presentation=elements-panel] .element-fit{--element-tile-height:clamp(2.7rem,calc((100dvh - 218px)/9),4.25rem)}
 #classroom-main[data-presentation=elements-panel] #element-fit,
 #classroom-main[data-presentation=elements-panel] #elements-panel .pane>.hint:not([role]){display:none}
 #classroom-main[data-presentation=stopwatch-panel] .timer-display{font-size:clamp(3.25rem,9vw,10.25rem)}
@@ -281,3 +281,11 @@ body.classroom-presenting{overflow:hidden}
 
 .offline-status{flex-basis:100%;text-align:right;color:var(--muted);font-size:.75rem}
 .offline-status:empty{display:none}
+
+.preferences{margin-top:.45rem}
+.preferences summary{min-height:44px;display:list-item;padding-block:.55rem;cursor:pointer}
+.preferences p{margin:.15rem 0 .6rem;max-width:65ch}
+.preferences .status{margin-inline-start:.55rem}
+#stopwatch-copy-text{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--control);border-radius:.4rem;width:100%;padding:.55rem}
+
+.wrap:has(#elements-panel.element-fit:not([hidden])) .presentation-heading{flex:1}
