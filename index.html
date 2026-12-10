@@ -90,6 +90,11 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .graph-actions{margin-block:.55rem}
 .gradient-panel{margin-top:.65rem;border-top:1px solid var(--line)}
 .gradient-panel input[type=range]{padding:0;accent-color:var(--accent)}
+.analysis-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.6rem;margin:1rem 0}
+.analysis-results div{background:var(--surface);border:1px solid var(--line);padding:.65rem;border-radius:.4rem;min-width:0}
+.analysis-results dd{color:var(--accent);font-weight:650;font-size:1.1rem;margin:.25rem 0;overflow-wrap:anywhere}
+.analysis-results small{color:var(--muted);display:block;margin-top:.25rem}
+#analyser-panel .data button{padding:.25rem .6rem}
 .gradient-panel math{font-size:1.12rem}
 .plot-frame text{fill:var(--muted);font-size:12px}
 .plot-frame .axis-label{fill:var(--ink);font-weight:600}
@@ -214,6 +219,10 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
           <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 16l4-5 4 2 5-7"/><path d="M17 6h3v3"/></svg>
           <span><strong>Graph maker</strong><small>Plot data and add a line of best fit.</small></span>
         </a>
+        <a class="tool-tile" href="#data-analyser" data-panel="analyser-panel">
+          <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 14l4-5 4 2 4-6"/><path d="M6 8V5m4 11v-2m4 3v-3m4 1v-4"/></svg>
+          <span><strong>Data analyser</strong><small>Summarise measurements and calculate uncertainty.</small></span>
+        </a>
       </div>
     </section>
     <section class="tool-group">
@@ -259,7 +268,7 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
         <th scope="col"><label>Column B<input id="column-b" value="Velocity (m/s)" maxlength="80"></label></th><th scope="col" style="width:3rem"><span aria-label="Delete row"></span></th>
       </tr></thead><tbody id="rows"></tbody></table></div>
       <div class="actions"><button type="button" id="add-row">Add row</button><button type="button" id="clear-data" class="quiet">Clear values</button></div>
-      <div class="actions graph-actions"><button type="button" id="graph-import">Import CSV</button><input id="graph-file" type="file" accept=".csv,text/csv" hidden><button type="button" id="graph-csv">Export CSV</button></div>
+      <div class="actions graph-actions"><button type="button" id="graph-import">Import CSV</button><input id="graph-file" type="file" accept=".csv,text/csv" hidden><button type="button" id="graph-csv">Export CSV</button><button type="button" id="graph-to-analyser">Analyse selected x column</button></div>
       <p class="status" id="graph-file-status" role="status"></p>
       <p class="hint">Paste two columns from a spreadsheet into any cell to fill the grid.</p>
     </div>
@@ -286,6 +295,29 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
       </div>
       <div class="actions graph-actions"><button type="button" id="download-graph" disabled>Download SVG</button><button type="button" id="download-png" disabled>Download PNG</button></div>
       <p id="graph-export-status" class="status" role="status"></p>
+    </div>
+  </section>
+  <section id="analyser-panel" class="board" aria-label="Data analyser" hidden>
+    <div class="pane">
+      <div class="heading"><h2>Measurements</h2><button type="button" id="analyser-example">Load example</button></div>
+      <div class="control-grid"><label>Measured quantity<input id="analyser-name" maxlength="80" placeholder="e.g. Period"></label><label>Measurement unit<input id="analyser-unit" maxlength="24" placeholder="e.g. s"></label></div>
+      <p class="hint">Paste one spreadsheet column starting at any measurement.</p>
+      <div class="table-scroll"><table class="data" aria-label="Measurements"><thead><tr><th scope="col">Row</th><th scope="col">Measurement</th><th scope="col" style="width:3rem"><span aria-label="Delete row"></span></th></tr></thead><tbody id="analyser-rows"></tbody></table></div>
+      <div class="actions"><button type="button" id="analyser-add">Add row</button><button type="button" id="analyser-clear">Clear data</button></div>
+    </div>
+    <div class="pane plot-pane">
+      <h2 id="analyser-heading">Descriptive statistics</h2>
+      <label>Standard deviation<select id="analyser-deviation"><option value="sample">Sample (divide by n − 1)</option><option value="population">Population (divide by n)</option></select></label>
+      <p id="analyser-data-status" class="status" role="status"></p>
+      <dl id="analyser-summary" class="analysis-results"></dl>
+      <h2>Error and uncertainty</h2>
+      <label>Calculation<select id="analyser-mode"><option value="error">Percentage error</option><option value="absolute">Absolute uncertainty</option><option value="percentage">Percentage uncertainty</option><option value="halfRange">Half-range uncertainty estimate</option></select></label>
+      <div class="control-grid">
+        <label id="analyser-observed-label"><span>Measured value (blank uses mean)</span><input id="analyser-observed" inputmode="decimal"></label>
+        <label id="analyser-reference-label">Accepted value<input id="analyser-reference" inputmode="decimal"></label>
+        <label id="analyser-absolute-label" hidden>Known absolute uncertainty<input id="analyser-absolute" inputmode="decimal"></label>
+      </div>
+      <div id="analyser-uncertainty" class="status" role="status"></div>
     </div>
   </section>
   <section id="chem-panel" aria-label="Equation balancer" class="board" hidden>
@@ -807,6 +839,162 @@ byId('graph-csv').addEventListener('click',()=>{
   }
   downloadClassroomFile(new Blob([writeCSV(data)],{type:'text/csv;charset=utf-8'}),'classroom-data.csv');
 });
+function describeMeasurements(values,sampleDeviation=true) {
+  const n=values.length;
+  if (!n) return {n};
+  const sorted=[...values].sort((a,b)=>a-b);
+  const sum=values.reduce((total,value)=>total+value,0);
+  const mean=sum/n;
+  const middle=Math.floor(n/2);
+  const median=n%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2;
+  const min=sorted[0], max=sorted.at(-1), range=max-min;
+  const divisor=n-Number(sampleDeviation);
+  const sd=divisor?Math.sqrt(values.reduce((total,value)=>total+(value-mean)**2,0)/divisor):null;
+  return {n,sum,mean,median,min,max,range,sd};
+}
+function measurementUncertainty(mode, {observed,reference,absolute,stats}) {
+  const requireValue=(value, message)=>{if (!Number.isFinite(value)) throw Error(message); return value;};
+  if (mode==='halfRange') {
+    if (stats.n<2) throw Error('Enter at least two measurements for a half-range estimate.');
+    return stats.range/2;
+  }
+  requireValue(observed,'Enter a measured value or add valid measurements to use their mean.');
+  if (mode==='error') {
+    requireValue(reference,'Enter the accepted value.');
+    if (!reference) throw Error('Percentage error is undefined for a zero accepted value.');
+    return Math.abs((observed-reference)/reference)*100;
+  }
+  requireValue(absolute,'Enter a valid absolute uncertainty.');
+  if (absolute<0) throw Error('Absolute uncertainty cannot be negative.');
+  if (mode==='absolute') return absolute;
+  if (!observed) throw Error('Percentage uncertainty is undefined for a zero measured value.');
+  return absolute/Math.abs(observed)*100;
+}
+const analyserRows=byId('analyser-rows');
+function labelAnalyserRows() {
+  for (const [i,row] of [...analyserRows.rows].entries()) {
+    row.cells[0].textContent=i+1;
+    row.querySelector('input').setAttribute('aria-label','Measurement '+(i+1));
+    row.querySelector('button').setAttribute('aria-label','Delete measurement '+(i+1));
+  }
+  byId('analyser-add').disabled=analyserRows.rows.length>=maxRows;
+}
+function addAnalyserRow(value='') {
+  const row=analyserRows.insertRow();
+  const number=create('th',String(row.rowIndex));number.scope='row';row.append(number);
+  const input=create('input');input.value=value;input.inputMode='decimal';input.maxLength=40;
+  input.setAttribute('aria-label','Measurement '+row.rowIndex);
+  row.insertCell().append(input);
+  const remove=create('button','×');remove.type='button';remove.setAttribute('aria-label','Delete measurement '+row.rowIndex);
+  row.insertCell().append(remove);
+  remove.addEventListener('click',()=>{
+    const next=row.nextElementSibling??row.previousElementSibling;
+    row.remove();labelAnalyserRows();renderAnalyser();
+    (next?.querySelector('button')??byId('analyser-add')).focus();
+  });
+  byId('analyser-add').disabled=analyserRows.rows.length>=maxRows;
+  return input;
+}
+function loadAnalyserRows(values) {
+  analyserRows.replaceChildren();
+  for (const value of values.length?values:['','','','']) addAnalyserRow(value);
+  renderAnalyser();
+}
+function renderAnalyser() {
+  const values=[];
+  let invalid=0;
+  for (const input of analyserRows.querySelectorAll('input')) {
+    const raw=input.value.trim();
+    const value=numberFrom(raw);
+    input.removeAttribute('aria-invalid');
+    if (!raw) continue;
+    if (Number.isFinite(value)) values.push(value);
+    else { input.setAttribute('aria-invalid','true');invalid++; }
+  }
+  const sample=byId('analyser-deviation').value==='sample';
+  const stats=describeMeasurements(values,sample);
+  const name=byId('analyser-name').value.trim();
+  const unit=byId('analyser-unit').value.trim();
+  const withUnit=number=>numberLabel(number)+(unit?' '+unit:'');
+  byId('analyser-heading').textContent=name?'Descriptive statistics · '+name:'Descriptive statistics';
+  byId('analyser-data-status').textContent=invalid?invalid+' invalid measurement'+(invalid===1?' skipped.':'s skipped.'):stats.n?'':'Enter or paste measurements.';
+  const facts=[
+    ['n','Valid measurements','Count the numeric entries.'],
+    ['sum','Sum','Add all values.'],
+    ['mean','Mean','Divide the sum by n.'],
+    ['median','Median','Sort the values. Use the middle value, or the mean of the middle two.'],
+    ['min','Minimum','Smallest measurement.'],
+    ['max','Maximum','Largest measurement.'],
+    ['range','Range','Maximum − minimum.'],
+    ['sd',sample?'Sample standard deviation':'Population standard deviation','Square each deviation from the mean, add the squares, divide by '+(sample?'n − 1':'n')+' and take the square root.']
+  ];
+  const summary=byId('analyser-summary');
+  summary.replaceChildren();
+  for (const [key,title,explanation] of facts) {
+    const card=create('div');
+    const result=stats[key];
+    const value=result===undefined?'—':result===null?'Needs 2 or more values':key==='n'?String(result):withUnit(result);
+    card.append(create('dt',title),create('dd',value),create('small',explanation));summary.append(card);
+  }
+  const mode=byId('analyser-mode').value;
+  byId('analyser-reference-label').hidden=mode!=='error';
+  byId('analyser-absolute-label').hidden=!['absolute','percentage'].includes(mode);
+  byId('analyser-observed-label').hidden=mode==='halfRange';
+  const raw=byId('analyser-observed').value.trim();
+  const observed=raw?numberFrom(raw):stats.mean;
+  const reference=numberFrom(byId('analyser-reference').value.trim());
+  const absolute=numberFrom(byId('analyser-absolute').value.trim());
+  const status=byId('analyser-uncertainty');
+  const input={observed,reference,absolute,stats};
+  try {
+    const result=measurementUncertainty(mode,input);
+    const text={
+      error:()=> '|'+numberLabel(observed)+' − '+numberLabel(reference)+'| ÷ |'+numberLabel(reference)+'| × 100 = '+numberLabel(result)+'%',
+      absolute:()=>withUnit(observed)+' ± '+withUnit(result)+' (supplied uncertainty)',
+      percentage:()=>withUnit(absolute)+' ÷ |'+withUnit(observed)+'| × 100 = '+numberLabel(result)+'%',
+      halfRange:()=> '('+withUnit(stats.max)+' − '+withUnit(stats.min)+') ÷ 2 = '+withUnit(result)+' (half-range estimate)'
+    }[mode]();
+    status.textContent=text;
+  } catch(error) { status.textContent=error.message; }
+}
+for (const id of ['analyser-name','analyser-unit','analyser-deviation','analyser-mode','analyser-observed','analyser-reference','analyser-absolute']) byId(id).addEventListener('input',renderAnalyser);
+analyserRows.addEventListener('input',renderAnalyser);
+analyserRows.addEventListener('paste',event=>{
+  const input=event.target.closest('input');
+  const raw=event.clipboardData?.getData('text/plain');
+  if (!input||!raw||!/\r|\n|\t/.test(raw.trimEnd())) return;
+  event.preventDefault();
+  const first=input.closest('tr').sectionRowIndex;
+  const data=raw.trimEnd().split(/\r\n?|\n/).slice(0,maxRows-first);
+  while (analyserRows.rows.length<first+data.length) addAnalyserRow();
+  for (const [i,value] of data.entries()) analyserRows.rows[first+i].querySelector('input').value=value.split('\t')[0].trim().slice(0,40);
+  renderAnalyser();
+});
+byId('analyser-add').addEventListener('click',()=>{addAnalyserRow().focus();renderAnalyser();});
+byId('analyser-clear').addEventListener('click',()=>loadAnalyserRows([]));
+byId('analyser-example').addEventListener('click',()=>{
+  byId('analyser-name').value='Pendulum period';
+  byId('analyser-unit').value='s';
+  byId('analyser-mode').value='halfRange';
+  byId('analyser-observed').value='';
+  byId('analyser-reference').value='';
+  byId('analyser-absolute').value='';
+  loadAnalyserRows(['1.18','1.20','1.22','1.19','1.21']);
+});
+byId('graph-to-analyser').addEventListener('click',()=>{
+  const index=Number(xColumn.value);
+  const selected=[...rows.rows].map(row=>row.querySelectorAll('input')[index].value).filter(value=>value.trim());
+  if (!selected.length) { byId('graph-file-status').textContent='Enter values in the selected independent column first.';return; }
+  const hasExisting=[...analyserRows.querySelectorAll('input')].some(input=>input.value.trim());
+  if (hasExisting && !window.confirm('Replace the current measurements in Data analyser?')) return;
+  const label=names[index].value.trim();
+  const unit=label.match(/\(([^()]+)\)\s*$/);
+  byId('analyser-name').value=unit?label.slice(0,unit.index).trim():label;
+  byId('analyser-unit').value=unit?.[1]??'';
+  loadAnalyserRows(selected);
+  location.hash='data-analyser';
+});
+loadAnalyserRows([]);
 rows.addEventListener('input',drawPlot);
 rows.addEventListener('paste', event => {
   const input = event.target.closest('input');
