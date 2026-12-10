@@ -7,7 +7,7 @@ Classroom is a free, local-first science toolkit for secondary school lessons, e
 - **Data and measurement:** Graph maker, Data analyser, Scientific notation and significant figures, Unit converter.
 - **Chemistry:** Equation balancer, Periodic table, Formula mass, Ionic formula builder.
 - **Physics:** Physics solvers.
-- **Biology:** Magnification calculator.
+- **Biology:** Magnification calculator, Punnett square.
 - **Classroom utilities:** Stopwatch, Countdown timer.
 
 ## Development and deployment
