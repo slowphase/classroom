@@ -100,10 +100,13 @@
   </section>
   <header id="tool-heading" class="tool-heading" hidden>
     <a href="#home">‹ All tools</a>
-    <h1 id="tool-title" tabindex="-1"></h1>
+    <div class="presentation-heading"><h1 id="tool-title" tabindex="-1"></h1><div class="presentation-buttons">
+      <button type="button" id="presentation-controls" aria-expanded="false" hidden>Show controls</button>
+      <button type="button" id="presentation-toggle" aria-pressed="false" hidden>Present</button>
+    </div></div>
   </header>
-  <section id="graph-panel" aria-label="Graph maker" class="board" hidden>
-    <div class="pane">
+  <section id="graph-panel" data-presentation="output" aria-label="Graph maker" class="board" hidden>
+    <div class="pane" id="graph-panel-controls">
       <div class="heading"><h2>Data</h2><button type="button" id="ticker">Ticker-timer example</button></div>
       <div class="table-scroll"><table class="data" aria-label="Plot data"><thead><tr>
         <th scope="col">Row</th><th scope="col"><label>Column A<input id="column-a" value="Time (s)" maxlength="80"></label></th>
@@ -179,7 +182,7 @@
       <div id="notation-result" aria-live="polite"></div>
     </div>
   </section>
-  <section id="countdown-panel" aria-label="Countdown timer" class="board timing-board" hidden>
+  <section id="countdown-panel" data-presentation="timer" aria-label="Countdown timer" class="board timing-board" hidden>
     <div class="pane" id="countdown-settings">
       <div class="heading"><h2>Duration</h2></div>
       <fieldset class="duration-fields" aria-label="Custom duration">
@@ -212,7 +215,7 @@
       </div>
     </div>
   </section>
-  <section id="stopwatch-panel" aria-label="Stopwatch" class="board timing-board" hidden>
+  <section id="stopwatch-panel" data-presentation="timer" aria-label="Stopwatch" class="board timing-board" hidden>
     <div class="pane">
       <div class="heading"><h2>Elapsed time</h2></div>
       <div class="timer-display" id="stopwatch-display" role="timer" aria-live="off">00:00.00</div>
@@ -276,8 +279,8 @@
       <p id="magnification-status" class="status" role="status"></p>
     </div>
   </section>
-  <section id="chem-panel" aria-label="Equation balancer" class="board" hidden>
-    <div class="pane">
+  <section id="chem-panel" data-presentation="output" aria-label="Equation balancer" class="board" hidden>
+    <div class="pane" id="chem-panel-controls">
       <div class="heading"><h2>Chemical equation</h2></div>
       <p class="hint">Type a symbol equation with + between substances and → or -&gt; between the two sides.</p>
       <form id="chem-form" class="chem-form">
@@ -295,7 +298,7 @@
       <div id="counts"></div><p id="chem-status" class="status" aria-live="polite"></p>
     </div>
   </section>
-  <section id="elements-panel" aria-label="Periodic table" class="element-board" hidden>
+  <section id="elements-panel" data-presentation="table" aria-label="Periodic table" class="element-board" hidden>
     <div class="pane">
       <div class="element-controls">
         <label>Find an element<input id="element-search" type="search" placeholder="Name, symbol or atomic number" autocomplete="off"></label>
@@ -315,8 +318,8 @@
       <p class="hint">Electron arrangements are derived from neutral ground-state configurations. <a class="source-link" href="https://www.nist.gov/system/files/documents/2019/07/10/nist_periodictable_june_2019-nocrop.pdf">NIST configurations</a> · <a class="source-link" href="https://en.wikipedia.org/wiki/Electron_configurations_of_the_elements_(data_page)#Data">Predicted configurations for elements 109–118</a></p>
     </div>
   </section>
-  <section id="mass-panel" aria-label="Formula mass" class="board" hidden>
-    <div class="pane">
+  <section id="mass-panel" data-presentation="output" aria-label="Formula mass" class="board" hidden>
+    <div class="pane" id="mass-panel-controls">
       <div class="heading"><h2>Formula mass</h2></div>
       <form id="mass-form" class="chem-form">
         <label>Chemical formula<input id="mass-formula" value="Ca(OH)2" aria-describedby="mass-hint" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="370"></label>
@@ -339,8 +342,8 @@
       <p id="mass-status" class="status" role="status"></p>
     </div>
   </section>
-  <section id="ion-panel" aria-label="Ionic formula builder" class="board" hidden>
-    <div class="pane">
+  <section id="ion-panel" data-presentation="output" aria-label="Ionic formula builder" class="board" hidden>
+    <div class="pane" id="ion-panel-controls">
       <div id="ion-pickers" class="ion-pickers"></div>
       <form id="ion-answer-form" class="chem-form">
         <label>Your formula<input id="ion-answer" placeholder="Enter a formula to check" maxlength="370" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
@@ -363,8 +366,8 @@
       </div>
     </div>
   </section>
-  <section id="physics-panel" aria-label="Physics solvers" class="board" hidden>
-    <div class="pane">
+  <section id="physics-panel" data-presentation="output" aria-label="Physics solvers" class="board" hidden>
+    <div class="pane" id="physics-panel-controls">
       <div class="heading"><h2>Equation and values</h2></div>
       <form id="physics-form" class="physics-controls" novalidate>
         <label>Equation<select id="physics-equation"></select></label>
@@ -391,6 +394,7 @@
 </main>
 <script src="./physics-engine.js?v=7"></script>
 <script src="./timing-engine.js?v=7.1"></script>
+<script src="./presentation.js?v=8"></script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
@@ -421,10 +425,14 @@ function showRoute(focusHeading = false) {
   const title = byId('tool-title');
   if (link) title.textContent = link.querySelector('strong').textContent;
   document.title = link ? title.textContent + ' · Classroom' : 'Classroom · suprlab';
+  if (typeof classroomPresentation!=='undefined') classroomPresentation.setTool(link?.dataset.panel);
   if (link?.dataset.panel === 'graph-panel') drawPlot();
   if (focusHeading) (link ? title : byId('home-title')).focus();
 }
 window.addEventListener('hashchange', () => showRoute(true));
+document.addEventListener('classroom:presentationchange',()=>{
+  if (location.hash==='#graph-maker') requestAnimationFrame(drawPlot);
+});
 byId('skip-tool').addEventListener('click',event=>{
   event.preventDefault();
   byId('classroom-main').focus();
@@ -608,7 +616,8 @@ function drawPlot() {
     });
   }
   const width = Math.max(310,Math.round(plot.clientWidth || 560));
-  const height = Math.max(340,Math.min(480,width*.69));
+  const presenting=typeof classroomPresentation!=='undefined'&&classroomPresentation.active('graph-panel');
+  const height = Math.max(340,Math.min(presenting?610:480,width*.69,presenting?window.innerHeight*.74:480));
   plot.replaceChildren();
   plot.setAttribute('viewBox',[0,0,width,height].join(' '));
   plot.setAttribute('aria-label',labels[yIndex] + ' against ' + labels[xIndex] + ', ' + points.length + ' plotted points');
@@ -687,7 +696,7 @@ function signedGraphNumber(value) {
 }
 function renderGraph(chart,data,width,height,report=false) {
   const {xAxis,yAxis,labels,points,ordered,fit,triangle,mode,title}=data;
-  const fs=report?20:12, middle='text-anchor';
+  const fs=report?20:typeof classroomPresentation!=='undefined'&&classroomPresentation.active('graph-panel')&&width>=640?16:12, middle='text-anchor';
   const colours=report?{bg:'#fff',text:'#172536',grid:'#d8e1eb',axis:'#4e6177',data:'#176988',fit:'#167160',triangle:'#a75c03'}:
     {bg:'var(--graph-bg)',text:'var(--ink)',grid:'var(--graph-grid)',axis:'var(--graph-axis)',data:'var(--graph-data)',fit:'var(--graph-fit)',triangle:'var(--amber)'};
   chart.setAttribute('viewBox',[0,0,width,height].join(' '));
@@ -2476,14 +2485,14 @@ function initialiseCountdown() {
   const panel=byId('countdown-panel'), face=byId('countdown-face'), display=byId('countdown-display');
   const stateLabel=byId('countdown-state'), progress=byId('countdown-progress');
   const start=byId('countdown-start'), restart=byId('countdown-restart'), reset=byId('countdown-reset');
-  const present=byId('countdown-present'), sound=byId('countdown-sound'), wake=byId('countdown-wake');
+  const sound=byId('countdown-sound'), wake=byId('countdown-wake');
   const parts=['hours','minutes','seconds'].map(part=>byId('countdown-'+part));
   const presets=[...byId('countdown-presets').querySelectorAll('button')];
   const Audio=window.AudioContext??window.webkitAudioContext;
   sound.disabled=!Audio;
   if (!Audio) status.textContent='This browser cannot play the timer sound.';
   byId('countdown-wake-label').hidden=!navigator.wakeLock;
-  let audio, wakeLock, wakePending=false, presenting=false, nativeFullscreen=false;
+  let audio, wakeLock, wakePending=false;
   let previousPhase, expiryTimeout=0, frame=0, lastDraft=300000;
 
   function duration() { return timing.parseDuration(...parts.map(input=>input.value)); }
@@ -2511,7 +2520,7 @@ function initialiseCountdown() {
       oscillator.start(at);oscillator.stop(at+.2);
     }
   }
-  const wantsWake=()=>wake.checked&&!document.hidden&&(presenting||countdown.state().phase==='running');
+  const wantsWake=()=>wake.checked&&!document.hidden&&((typeof classroomPresentation!=='undefined'&&classroomPresentation.active('countdown-panel'))||countdown.state().phase==='running');
   async function refreshWake() {
     if (!wantsWake()) {
       if (wakeLock) {
@@ -2595,52 +2604,9 @@ function initialiseCountdown() {
   sound.addEventListener('change',()=>{status.textContent='';void armAudio();});
   wake.addEventListener('change',()=>{status.textContent='';void refreshWake();});
 
-  function setPresentation(enabled) {
-    presenting=enabled;
-    const regions=[document.querySelector('.top'),byId('tool-heading'),byId('countdown-settings'),document.querySelector('.footer')];
-    for (const region of regions) if(region) region.inert=enabled;
-    face.classList.toggle('is-presenting',enabled);
-    document.body.classList.toggle('countdown-presenting',enabled);
-    present.setAttribute('aria-pressed',String(enabled));
-    present.textContent=enabled?'Exit presentation':'Presentation view';
-    if (!panel.hidden) present.focus();
-    void refreshWake();
-  }
-  function leavePresentation() {
-    setPresentation(false);
-    if ((document.fullscreenElement??document.webkitFullscreenElement)===face) {
-      const exit=document.exitFullscreen??document.webkitExitFullscreen;
-      if (exit) Promise.resolve(exit.call(document)).catch(()=>{});
-    }
-  }
-  present.addEventListener('click',async()=>{
-    if (presenting) {leavePresentation();return;}
-    setPresentation(true);
-    const fullscreen=face.requestFullscreen??face.webkitRequestFullscreen;
-    if (fullscreen) {
-      try {
-        await fullscreen.call(face);
-        if (!presenting) leavePresentation();
-      } catch { /* The expanded in-page view is already active. */ }
-    }
-  });
-  function fullscreenChanged() {
-    const element=document.fullscreenElement??document.webkitFullscreenElement;
-    if (element===face) nativeFullscreen=true;
-    else if (nativeFullscreen) {nativeFullscreen=false;if(presenting)setPresentation(false);}
-  }
-  for (const event of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(event,fullscreenChanged);
-  face.addEventListener('keydown',event=>{
-    if (!presenting) return;
-    if (event.key==='Escape') {event.preventDefault();leavePresentation();}
-    if (event.key==='Tab') {
-      const buttons=[...face.querySelectorAll('button')].filter(button=>!button.disabled&&button.getClientRects().length);
-      const first=buttons[0],last=buttons.at(-1);
-      if (event.shiftKey&&document.activeElement===first) { event.preventDefault();last.focus(); }
-      if (!event.shiftKey&&document.activeElement===last) { event.preventDefault();first.focus(); }
-    }
-  });
-  window.addEventListener('hashchange',()=>{if(panel.hidden&&presenting)leavePresentation();reconcile();});
+  if (typeof classroomPresentation==='undefined') byId('countdown-present').hidden=true;
+  document.addEventListener('classroom:presentationchange',()=>void refreshWake());
+  window.addEventListener('hashchange',reconcile);
   window.addEventListener('pageshow',()=>{reconcile();void refreshWake();});
   document.addEventListener('visibilitychange',()=>{reconcile();void refreshWake();});
   reconcile();

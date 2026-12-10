@@ -101,17 +101,6 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 .countdown-visual progress{width:100%;max-width:36rem;height:.4rem;accent-color:var(--accent);display:block;margin-top:.7rem}
 .countdown-face[data-phase=warning] progress,.countdown-face[data-phase=expired] progress{accent-color:var(--amber)}
 .countdown-state{font-size:1rem;color:var(--muted);margin:.7rem 0 0;font-weight:600}
-body.countdown-presenting{overflow:hidden}
-.countdown-face.is-presenting{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(.5rem,3vh,1.5rem);padding:clamp(.8rem,4vmin,3rem);overflow:auto;text-align:center}
-.countdown-face.is-presenting .timer-display{font-size:clamp(3rem,min(17vw,34vh),23rem);line-height:1}
-.countdown-face.is-presenting[data-hours=true] .timer-display{font-size:clamp(2.5rem,min(12vw,30vh),18rem)}
-.countdown-face.is-presenting .countdown-visual{align-self:center}
-.countdown-face.is-presenting .countdown-visual progress{margin:1rem auto 0}
-.countdown-face.is-presenting .countdown-state{font-size:clamp(1rem,3vmin,2rem)}
-.countdown-face.is-presenting .countdown-toolbar{margin:0;text-align:left}
-.countdown-face.is-presenting .countdown-actions{justify-content:center;margin:0}
-.countdown-face.is-presenting:not([data-phase=expired]) #countdown-restart,
-.countdown-face.is-presenting #countdown-reset{display:none}
 .analysis-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.6rem;margin:1rem 0}
 .analysis-results div{background:var(--surface);border:1px solid var(--line);padding:.65rem;border-radius:.4rem;min-width:0}
 .analysis-results dd{color:var(--accent);font-weight:650;font-size:1.1rem;margin:.25rem 0;overflow-wrap:anywhere}
@@ -255,3 +244,37 @@ body.countdown-presenting{overflow:hidden}
 .physics-expression:focus-visible,.reaction:focus-visible{outline-offset:-2px}
 @media(max-width:400px){.top .wrap{width:calc(100% - 1.5rem)}.top-controls{gap:.4rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.presentation-heading{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap;padding-block:.1rem}
+.presentation-heading h1{flex:1;min-width:min(10rem,100%)}
+.presentation-buttons{display:flex;gap:.45rem;flex-wrap:wrap}
+body.classroom-presenting{overflow:hidden}
+#classroom-main[data-presentation]{position:fixed;inset:0;z-index:20;width:100%;height:100%;max-width:none;padding:0 clamp(.65rem,2.5vw,2rem) 1rem;margin:0;background:var(--bg);color:var(--ink);overflow:auto}
+#classroom-main[data-presentation]:fullscreen{background:var(--bg);color:var(--ink)}
+#classroom-main[data-presentation] .tool-heading{position:sticky;top:0;z-index:4;background:var(--bg);display:block;padding:.4rem 0}
+#classroom-main[data-presentation] .tool-heading h1{font-size:clamp(1.35rem,3vw,2.1rem)}
+#classroom-main[data-presentation] .tool-heading a,#classroom-main[data-presentation] .footer,#classroom-main[data-presentation] .offline-status{display:none}
+#classroom-main[data-presentation] .board[data-presentation=output]{grid-template-columns:minmax(0,1fr)}
+#classroom-main[data-presentation][data-presentation-controls=false] .board[data-presentation=output]>.pane:first-child{display:none}
+#classroom-main[data-presentation] .board[data-presentation=output] .plot-pane{font-size:clamp(1rem,2vw,1.3rem)}
+#classroom-main[data-presentation] .reaction math{font-size:clamp(1.4rem,3.5vw,3rem)}
+#classroom-main[data-presentation] .physics-expression math,#classroom-main[data-presentation] .mass-working math{font-size:clamp(1.15rem,2.5vw,2.15rem)}
+#classroom-main[data-presentation] .physics-expression{overflow-x:auto}
+#classroom-main[data-presentation=elements-panel] .element-fit{--element-tile-height:clamp(2.7rem,calc((100dvh - 153px)/9),4.25rem)}
+#classroom-main[data-presentation=elements-panel] #element-fit,
+#classroom-main[data-presentation=elements-panel] #elements-panel .pane>.hint:not([role]){display:none}
+#classroom-main[data-presentation=stopwatch-panel] .timer-display{font-size:clamp(3.25rem,9vw,10.25rem)}
+#classroom-main[data-presentation=stopwatch-panel] .timing-board{grid-template-columns:minmax(0,1fr)}
+#classroom-main[data-presentation=stopwatch-panel] .timing-board>.pane:first-child{text-align:center}
+#classroom-main[data-presentation=stopwatch-panel] .timing-board>.pane:first-child .timing-actions{justify-content:center}
+#classroom-main[data-presentation=countdown-panel] .tool-heading,#classroom-main[data-presentation=countdown-panel] #countdown-settings{display:none}
+#classroom-main[data-presentation=countdown-panel] #countdown-panel{display:block}
+#classroom-main[data-presentation=countdown-panel] .countdown-face{min-height:calc(100dvh - 1rem);background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(.5rem,3vh,1.5rem);padding:clamp(.65rem,3vmin,2rem);text-align:center}
+#classroom-main[data-presentation=countdown-panel] .timer-display{font-size:clamp(3rem,min(17vw,34vh),23rem);line-height:1}
+#classroom-main[data-presentation=countdown-panel] .countdown-face[data-hours=true] .timer-display{font-size:clamp(2.5rem,min(12vw,30vh),18rem)}
+#classroom-main[data-presentation=countdown-panel] .countdown-visual{align-self:center}
+#classroom-main[data-presentation=countdown-panel] .countdown-visual progress{margin:1rem auto 0}
+#classroom-main[data-presentation=countdown-panel] .countdown-state{font-size:clamp(1rem,3vmin,2rem)}
+#classroom-main[data-presentation=countdown-panel] .countdown-toolbar{margin:0;text-align:left}
+#classroom-main[data-presentation=countdown-panel] .countdown-actions{justify-content:center;margin:0}
+.mass-working{overflow-x:auto}
