@@ -335,7 +335,8 @@ body.countdown-presenting{overflow:hidden}
         <th scope="col"><label>Column B<input id="column-b" value="Velocity (m/s)" maxlength="80"></label></th><th scope="col" style="width:3rem"><span aria-label="Delete row"></span></th>
       </tr></thead><tbody id="rows"></tbody></table></div>
       <div class="actions"><button type="button" id="add-row">Add row</button><button type="button" id="clear-data" class="quiet">Clear values</button></div>
-      <div class="actions graph-actions"><button type="button" id="graph-import">Import CSV</button><input id="graph-file" type="file" accept=".csv,text/csv" hidden><button type="button" id="graph-csv">Export CSV</button><button type="button" id="graph-to-analyser">Analyse selected x column</button></div>
+      <div class="actions graph-actions"><button type="button" id="graph-import">Import CSV</button><input id="graph-file" type="file" accept=".csv,text/csv" hidden><button type="button" id="graph-csv">Export CSV</button></div>
+      <div class="control-grid timing-transfer"><label>Column to analyse<select id="graph-analysis-column"><option value="0">Column A</option><option value="1">Column B</option></select></label><button type="button" id="graph-to-analyser">Send to Data analyser</button></div>
       <p class="status" id="graph-file-status" role="status"></p>
       <p class="hint">Paste two columns from a spreadsheet into any cell to fill the grid.</p>
     </div>
@@ -804,7 +805,10 @@ function writeCSV(records) {
 const reportGraphSize = {width:1200,height:800};
 function drawPlot() {
   const labels = names.map((input,i) => input.value.trim() || 'Column ' + 'AB'[i]);
-  for (let i=0;i<2;i++) xColumn.options[i].textContent = labels[i];
+  for (let i=0;i<2;i++) {
+    xColumn.options[i].textContent=labels[i];
+    byId('graph-analysis-column').options[i].textContent='Column '+'AB'[i]+' · '+labels[i];
+  }
   const xIndex = Number(xColumn.value), yIndex = 1 - xIndex;
   const points = [];
   let skipped = 0;
@@ -1162,18 +1166,26 @@ byId('analyser-example').addEventListener('click',()=>{
   byId('analyser-absolute').value='';
   loadAnalyserRows(['1.18','1.20','1.22','1.19','1.21']);
 });
+function analyserColumnLabel(label) {
+  const text=label.trim();
+  if (text.endsWith(')')) {
+    let depth=0;
+    for (let i=text.length-1;i>=0;i--) {
+      if (text[i]===')') depth++;
+      if (text[i]==='(' && --depth===0) {
+        return {name:text.slice(0,i).trim(),unit:text.slice(i+1,-1).trim()};
+      }
+    }
+  }
+  return {name:text,unit:''};
+}
 byId('graph-to-analyser').addEventListener('click',()=>{
-  const index=Number(xColumn.value);
+  const index=Number(byId('graph-analysis-column').value);
   const selected=[...rows.rows].map(row=>row.querySelectorAll('input')[index].value).filter(value=>value.trim());
-  if (!selected.length) { byId('graph-file-status').textContent='Enter values in the selected independent column first.';return; }
-  const hasExisting=[...analyserRows.querySelectorAll('input')].some(input=>input.value.trim());
-  if (hasExisting && !window.confirm('Replace the current measurements in Data analyser?')) return;
-  const label=names[index].value.trim();
-  const unit=label.match(/\(([^()]+)\)\s*$/);
-  byId('analyser-name').value=unit?label.slice(0,unit.index).trim():label;
-  byId('analyser-unit').value=unit?.[1]??'';
-  loadAnalyserRows(selected);
-  location.hash='data-analyser';
+  const status=byId('graph-file-status');
+  if (!selected.length) {status.textContent='Enter values in the selected column first.';return;}
+  const {name,unit}=analyserColumnLabel(names[index].value || 'Column '+'AB'[index]);
+  if (sendMeasurementsToAnalyser(selected,name,unit)) status.textContent='';
 });
 loadAnalyserRows([]);
 rows.addEventListener('input',drawPlot);
