@@ -8,6 +8,7 @@
   try {
     const registration=await service.register(new URL('service-worker.js',home),{updateViaCache:'none'});
     const render=()=>{
+      if (status.dataset) status.dataset.state=registration.waiting&&service.controller?'update':service.controller?'ready':registration.installing?'pending':'error';
       status.textContent=registration.waiting&&service.controller
         ? 'Update ready. Save your work, then close and reopen all Classroom tabs.'
         : service.controller
@@ -29,6 +30,7 @@
     document.addEventListener('visibilitychange',check);
     window.addEventListener('online',check);
   } catch {
+    if (status.dataset) status.dataset.state='error';
     status.textContent='Offline setup is unavailable in this browser or session.';
   }
 })();

@@ -18,7 +18,7 @@ Classroom uses plain HTML, CSS and JavaScript. The entry page contains tool mark
 2. After runtime changes, run `python3 tools/update-offline-assets.py`, then run `node --test tests/*.test.cjs`. Commit the generated `offline-assets.js` with the changes.
 3. GitHub Pages deploys from `main`. Check the production site over HTTPS and wait for **Offline ready**. When updating an already-open installation, close all tabs for that origin after saving your work so the new worker can take over.
 
-The asset list is generated from local HTML and manifest references. The worker verifies each file before activation and keeps an installed version together. It caches the app shell and its own dependencies only. Both the custom-domain root and a repository subpath use relative URLs. Each origin and browser profile has its own cache and preferences.
+The interface font, DM Sans, is self-hosted in `fonts/` under the SIL Open Font License (`fonts/DM-Sans-OFL.txt`) so it works offline. The asset list is generated from local HTML and manifest references. The worker verifies each file before activation and keeps an installed version together. It caches the app shell and its own dependencies only. Both the custom-domain root and a repository subpath use relative URLs. Each origin and browser profile has its own cache and preferences.
 
 ## Installation and offline use
 
