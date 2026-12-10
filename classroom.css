@@ -278,3 +278,6 @@ body.classroom-presenting{overflow:hidden}
 #classroom-main[data-presentation=countdown-panel] .countdown-toolbar{margin:0;text-align:left}
 #classroom-main[data-presentation=countdown-panel] .countdown-actions{justify-content:center;margin:0}
 .mass-working{overflow-x:auto}
+
+.offline-status{flex-basis:100%;text-align:right;color:var(--muted);font-size:.75rem}
+.offline-status:empty{display:none}
