@@ -93,6 +93,13 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
 #notation-result{overflow-wrap:anywhere}
 #notation-result math{font-size:1.35rem}
 #notation-result p{margin:.5rem 0}
+.timer-display{font-size:clamp(2.75rem,8vw,5.7rem);line-height:1.08;color:var(--accent);font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.timing-actions{margin-top:.9rem}
+.timing-actions button{min-height:48px}
+.timing-transfer{align-items:end}
+.stopwatch-history{max-height:18rem}
+.stopwatch-history table{font-variant-numeric:tabular-nums}
+.stopwatch-history thead{position:sticky;top:0;background:var(--panel)}
 .analysis-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.6rem;margin:1rem 0}
 .analysis-results div{background:var(--surface);border:1px solid var(--line);padding:.65rem;border-radius:.4rem;min-width:0}
 .analysis-results dd{color:var(--accent);font-weight:650;font-size:1.1rem;margin:.25rem 0;overflow-wrap:anywhere}
@@ -283,6 +290,15 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
         </a>
       </div>
     </section>
+    <section class="tool-group">
+      <h2>Classroom utilities</h2>
+      <div class="tool-grid">
+        <a class="tool-tile" href="#stopwatch" data-panel="stopwatch-panel">
+          <svg class="tool-icon outline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="7"/><path d="M12 7V3m-2 0h4m4 5 2-2m-8 8 3-3"/></svg>
+          <span><strong>Stopwatch</strong><small>Record laps and send timings to other tools.</small></span>
+        </a>
+      </div>
+    </section>
   </section>
   <header id="tool-heading" class="tool-heading" hidden>
     <a href="#home">‹ All tools</a>
@@ -362,6 +378,38 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
     <div class="pane plot-pane">
       <h2>Result</h2>
       <div id="notation-result" aria-live="polite"></div>
+    </div>
+  </section>
+  <section id="stopwatch-panel" aria-label="Stopwatch" class="board timing-board" hidden>
+    <div class="pane">
+      <div class="heading"><h2>Elapsed time</h2></div>
+      <div class="timer-display" id="stopwatch-display" role="timer" aria-live="off">00:00.00</div>
+      <div class="actions timing-actions">
+        <button type="button" id="stopwatch-start" class="primary">Start</button>
+        <button type="button" id="stopwatch-lap" disabled>Lap</button>
+        <button type="button" id="stopwatch-reset" disabled>Reset</button>
+      </div>
+      <p class="hint">The display shows hundredths. Reaction time and device scheduling affect measurement accuracy.</p>
+    </div>
+    <div class="pane plot-pane">
+      <div class="heading"><h2>Laps</h2></div>
+      <div class="table-scroll stopwatch-history" id="stopwatch-history" hidden tabindex="0" aria-label="Recorded laps">
+        <table class="atom-table">
+          <thead><tr><th scope="col">Lap</th><th scope="col">Duration</th><th scope="col">Elapsed</th></tr></thead>
+          <tbody id="stopwatch-rows"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="stopwatch-empty">Press Lap while timing to record a measurement.</p>
+      <div class="actions timing-actions">
+        <button type="button" id="stopwatch-copy" disabled>Copy table</button>
+        <button type="button" id="stopwatch-csv" disabled>Download CSV</button>
+      </div>
+      <div class="control-grid timing-transfer">
+        <label>Graph y values<select id="stopwatch-graph-mode" disabled><option value="duration">Lap duration</option><option value="total">Cumulative elapsed time</option></select></label>
+        <button type="button" id="stopwatch-graph" disabled>Send to Graph maker</button>
+        <button type="button" id="stopwatch-analyser" disabled>Send to Data analyser</button>
+      </div>
+      <p class="status" id="stopwatch-status" role="status"></p>
     </div>
   </section>
   <section id="converter-panel" aria-label="Unit converter" class="board" hidden>
@@ -510,6 +558,7 @@ label{display:grid;gap:.4rem;font-size:.875rem;color:var(--muted)}
   <footer class="footer"><a href="https://github.com/slowphase/classroom">Source on GitHub</a></footer>
 </main>
 <script src="./physics-engine.js?v=7"></script>
+<script src="./timing-engine.js?v=7"></script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
@@ -2470,6 +2519,102 @@ function initialiseConverter() {
   fillUnits();
 }
 initialiseConverter();
+function sendMeasurementsToAnalyser(values,name,unit) {
+  const filled=[...analyserRows.querySelectorAll('input')].some(input=>input.value.trim());
+  if (filled && !window.confirm('Replace the current measurements in Data analyser?')) return false;
+  byId('analyser-name').value=name;
+  byId('analyser-unit').value=unit;
+  for (const id of ['analyser-observed','analyser-reference','analyser-absolute']) byId(id).value='';
+  loadAnalyserRows(values);
+  location.hash='data-analyser';
+  return true;
+}
+function initialiseStopwatch() {
+  const status=byId('stopwatch-status');
+  if (typeof timing==='undefined') { status.textContent='Refresh the page to load the stopwatch.';return; }
+  const stopwatch=timing.createStopwatch();
+  const panel=byId('stopwatch-panel'), display=byId('stopwatch-display');
+  const start=byId('stopwatch-start'), lap=byId('stopwatch-lap'), reset=byId('stopwatch-reset');
+  const history=byId('stopwatch-history'), table=byId('stopwatch-rows');
+  const copy=byId('stopwatch-copy'), csv=byId('stopwatch-csv');
+  const graph=byId('stopwatch-graph'), analyser=byId('stopwatch-analyser'), graphMode=byId('stopwatch-graph-mode');
+  let frame=0;
+  function renderTime() {
+    const {active,elapsed}=stopwatch.state();
+    const text=timing.formatStopwatch(elapsed);
+    if (display.textContent!==text) display.textContent=text;
+    frame=active&&!panel.hidden&&!document.hidden ? requestAnimationFrame(renderTime):0;
+  }
+  function refreshDisplay() {
+    cancelAnimationFrame(frame);
+    renderTime();
+  }
+  function renderControls() {
+    const {active,elapsed,laps}=stopwatch.state();
+    start.textContent=active?'Pause':elapsed?'Resume':'Start';
+    lap.disabled=!active||laps.length>=maxRows;
+    reset.disabled=!active&&!elapsed;
+    for (const control of [copy,csv,graph,analyser,graphMode]) control.disabled=!laps.length;
+    history.hidden=!laps.length;
+    byId('stopwatch-empty').hidden=Boolean(laps.length);
+    refreshDisplay();
+  }
+  start.addEventListener('click',()=>{
+    if (stopwatch.state().active) stopwatch.pause(); else stopwatch.start();
+    status.textContent='';
+    renderControls();
+  });
+  lap.addEventListener('click',()=>{
+    const result=stopwatch.lap();
+    if (!result) return;
+    const row=create('tr');
+    const number=create('th',String(result.number));
+    number.scope='row';
+    row.append(number,create('td',timing.formatStopwatch(result.duration)),create('td',timing.formatStopwatch(result.total)));
+    table.append(row);
+    renderControls();
+    history.scrollTop=history.scrollHeight;
+    status.textContent='Lap '+result.number+' recorded.'+(result.number===maxRows?' Lap limit reached.':'');
+  });
+  reset.addEventListener('click',()=>{
+    stopwatch.reset();
+    table.replaceChildren();
+    status.textContent='Stopwatch reset.';
+    renderControls();
+    start.focus();
+  });
+  const records=()=>timing.lapRecords(stopwatch.state().laps);
+  copy.addEventListener('click',async()=>{
+    try {
+      await navigator.clipboard.writeText(records().map(row=>row.join('\t')).join('\n'));
+      status.textContent='Lap table copied.';
+    } catch {status.textContent='Clipboard access is unavailable. Download the CSV instead.';}
+  });
+  csv.addEventListener('click',()=>downloadClassroomFile(new Blob([writeCSV(records())],{type:'text/csv;charset=utf-8'}),'classroom-stopwatch-laps.csv'));
+  analyser.addEventListener('click',()=>{
+    const data=timing.lapTransfer(stopwatch.state().laps);
+    sendMeasurementsToAnalyser(data.rows.map(([,value])=>value),'Lap duration','s');
+  });
+  graph.addEventListener('click',()=>{
+    if ([...rows.querySelectorAll('input')].some(input=>input.value.trim()) &&
+      !window.confirm('Replace the current data in Graph maker?')) return;
+    const data=timing.lapTransfer(stopwatch.state().laps,graphMode.value);
+    names.forEach((input,i)=>input.value=data.labels[i]);
+    xColumn.value='0';
+    plotMode.value='scatter';
+    byId('graph-title').value=data.labels[1].replace(' (s)','')+' by lap';
+    for (const id of ['x-min','x-max','y-min','y-max']) byId(id).value='';
+    for (const id of ['x-zero','y-zero','gradient-mode']) byId(id).checked=false;
+    byId('graph-file-status').textContent='';
+    rows.replaceChildren();
+    for (const pair of data.rows) addRow(pair);
+    location.hash='graph-maker';
+  });
+  window.addEventListener('hashchange',refreshDisplay);
+  document.addEventListener('visibilitychange',refreshDisplay);
+  renderControls();
+}
+initialiseStopwatch();
 </script>
 </body>
 </html>
